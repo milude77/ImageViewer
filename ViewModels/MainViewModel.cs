@@ -14,7 +14,7 @@ namespace ImageViewer.ViewModels
     {
         private readonly IFilePicker _filePicker;
 
-        private readonly string fileTypeFilter = "Image Files (*.jpg;*.jpeg;*.png;*.gif)|*.jpg;*.jpeg;*.png;*.gif|All Files (*.*)|*.*";
+        private readonly string fileTypeFilter = "Image Files (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|All Files (*.*)|*.*";
         public MainViewModel(IFilePicker filePicker)
         {
             _filePicker = filePicker;
@@ -120,8 +120,7 @@ namespace ImageViewer.ViewModels
         {
             ".jpg" or ".jpeg" => new JpegBitmapEncoder(),
             ".bmp" => new BmpBitmapEncoder(),
-            ".gif" => new GifBitmapEncoder(),
-            ".tif" or ".tiff" => new TiffBitmapEncoder(),
+            ".png" => new PngBitmapEncoder(),
             _ => new PngBitmapEncoder()
         };
 

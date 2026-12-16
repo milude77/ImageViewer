@@ -24,5 +24,18 @@ namespace ImageViewer
             InitializeComponent();
             DataContext = new MainViewModel(new FilePicker());
         }
+
+        public void ImageBorder_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            double k = Math.Pow(1.1, e.Delta / 120.0);
+            Point m = e.GetPosition(ImageBorder);
+
+            ImageScale.ScaleX *= k;
+            ImageScale.ScaleY *= k;
+            ImageTranslate.X = k * ImageTranslate.X + (1 - k) * m.X;
+            ImageTranslate.Y = k * ImageTranslate.Y + (1 - k) * m.Y;
+
+            e.Handled = true;
+        }
     }
 }

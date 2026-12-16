@@ -27,8 +27,16 @@
         <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Text="图片选择"  />
         </StackPanel>
-        <Border Grid.Row="1" Grid.Column="1" Margin="10,10,10,10" Background="{StaticResource CheckerBrush}">
-            <Image Source="{Binding ImageSource}" Stretch="Uniform"/>
+        <Border x:Name="ImageBorder" Grid.Row="1" Grid.Column="1" Margin="10,10,10,10" Background="{StaticResource CheckerBrush}" ClipToBounds="True" MouseWheel="ImageBorder_MouseWheel">
+            <Image x:Name="ImageView" Source="{Binding ImageSource}" Stretch="Uniform" RenderTransformOrigin="0,0">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="ImageScale" />
+                        <TranslateTransform x:Name="ImageTranslate" />
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
+
         </Border>
         <TextBlock Grid.Row="1" Grid.Column="1" Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock.Style>
