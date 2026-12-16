@@ -1,0 +1,134 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ImageViewer.Services;
+
+namespace ImageViewer.ViewModels
+{
+    public partial class MainViewModel : ObservableObject
+    {
+        private readonly IFilePicker _filePicker;
+
+        private readonly string fileTypeFilter = "Image Files (*.jpg;*.jpeg;*.png;*.gif)|*.jpg;*.jpeg;*.png;*.gif|All Files (*.*)|*.*";
+        public MainViewModel(IFilePicker filePicker)
+        {
+            _filePicker = filePicker;
+        }
+
+        [ObservableProperty]
+        private string fileName = "未选择图片";
+
+        [ObservableProperty]
+        private ImageSource? imageSource;
+
+        [ObservableProperty]
+        private string? currentFilePath;
+
+        [RelayCommand]
+        private async Task OpenAsyncImage()
+        {
+            string? filePath = _filePicker.PickFile(
+                fileTypeFilter
+            );
+            if (filePath is null)
+            {
+                return;    
+            }
+
+            try
+            {
+                ImageSource = await Task.Run(() =>
+                {
+                    var bitmapImage = new BitmapImage();
+                    bitmapImage.BeginInit();
+                    bitmapImage.UriSource = new Uri(filePath);
+                    bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmapImage.EndInit();
+                    bitmapImage.Freeze(); // Freeze the image to make it cross-thread accessible
+                    return bitmapImage as ImageSource;
+                });
+
+                FileName = Path.GetFileName(filePath);
+            }
+            catch(Exception ex)
+            {
+                FileName = "加载图片失败: " + ex.Message;
+            }
+        }
+
+        [RelayCommand]
+        private async Task SaveImage()
+        {
+            if (string.IsNullOrEmpty(CurrentFilePath))
+            {
+                await SaveAs();
+                return;
+            }
+            await WriteAsync(CurrentFilePath);
+        }
+
+        [RelayCommand]
+        private async Task SaveAs()
+        {
+            string? suggested = string.IsNullOrEmpty(CurrentFilePath) ? null : Path.GetFileName(CurrentFilePath);
+
+            string? path = _filePicker.PickSaveFile(
+                fileTypeFilter,
+                suggested
+            );
+
+            if (path is null) return;
+            if (await WriteAsync(path))
+            {
+                CurrentFilePath = path;
+                FileName = Path.GetFileName(path);
+            }
+        }
+
+        private async Task<bool> WriteAsync(string path)
+        {
+            if (ImageSource is not BitmapSource bitmap)
+            {
+                FileName = "无可保存图片";
+                return false;
+            }
+            try
+            {
+                await Task.Run(() =>
+                {
+                    BitmapEncoder encoder = CreateEncoder(path);
+                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                    using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
+                    encoder.Save(stream);
+                });
+                FileName = "保存成功: " + Path.GetFileName(path);
+                return true;
+            }
+            catch(Exception ex)
+            {
+                FileName = "保存失败: " + ex.Message;
+                return false;
+            }
+        }
+
+        private static BitmapEncoder CreateEncoder(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => new JpegBitmapEncoder(),
+            ".bmp" => new BmpBitmapEncoder(),
+            ".gif" => new GifBitmapEncoder(),
+            ".tif" or ".tiff" => new TiffBitmapEncoder(),
+            _ => new PngBitmapEncoder()
+        };
+
+        [RelayCommand]
+        private async Task OnExitClick()
+        {
+            return;
+        }
+    }
+}
