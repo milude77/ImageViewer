@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,6 +30,11 @@ namespace ImageViewer.ViewModels
         [ObservableProperty]
         private string? currentFilePath;
 
+        [ObservableProperty]
+        private Matrix imageMatrix;
+
+
+        //异步打开图片文件
         [RelayCommand]
         private async Task OpenAsyncImage()
         {
@@ -54,6 +60,7 @@ namespace ImageViewer.ViewModels
                 });
 
                 FileName = Path.GetFileName(filePath);
+                ResetZoom();
             }
             catch(Exception ex)
             {
@@ -61,6 +68,7 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        //保存图片
         [RelayCommand]
         private async Task SaveImage()
         {
@@ -72,6 +80,7 @@ namespace ImageViewer.ViewModels
             await WriteAsync(CurrentFilePath);
         }
 
+        //图片另存为
         [RelayCommand]
         private async Task SaveAs()
         {
@@ -90,6 +99,7 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        //异步写入图片到指定路径
         private async Task<bool> WriteAsync(string path)
         {
             if (ImageSource is not BitmapSource bitmap)
@@ -116,6 +126,29 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        // 图片平移
+        public void Translate(double dx, double dy)
+        {
+            Matrix m = ImageMatrix;
+            m.Translate(dx, dy);
+            ImageMatrix = m;
+        }
+
+        // 以鼠标坐标为中心进行图片缩放
+        public void ZoomAt(Point center, double k) 
+        {
+            Matrix m = ImageMatrix;
+            m.ScaleAt(k, k, center.X, center.Y);
+            ImageMatrix = m;
+        }
+
+        // 更换图片文件时重置矩阵
+        public void ResetZoom()
+        {
+            ImageMatrix = Matrix.Identity;
+        }
+
+        //根据文件扩展名创建对应的BitmapEncoder
         private static BitmapEncoder CreateEncoder(string path) => Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".jpg" or ".jpeg" => new JpegBitmapEncoder(),

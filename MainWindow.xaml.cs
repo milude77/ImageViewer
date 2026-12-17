@@ -19,23 +19,61 @@ namespace ImageViewer
     /// </summary>
     public partial class MainWindow : Window
     {
+
+        private readonly MainViewModel _viewModel;
         public MainWindow()
         {
             InitializeComponent();
-            DataContext = new MainViewModel(new FilePicker());
+            _viewModel = new MainViewModel(new FilePicker());
+            DataContext = _viewModel;
         }
 
+        //鼠标滚轮缩放图片
         public void ImageBorder_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             double k = Math.Pow(1.1, e.Delta / 120.0);
             Point m = e.GetPosition(ImageBorder);
+            Vector offset = VisualTreeHelper.GetOffset(ImageView);
+            Point center = new Point(m.X - offset.X, m.Y - offset.Y);
 
-            ImageScale.ScaleX *= k;
-            ImageScale.ScaleY *= k;
-            ImageTranslate.X = k * ImageTranslate.X + (1 - k) * m.X;
-            ImageTranslate.Y = k * ImageTranslate.Y + (1 - k) * m.Y;
+            _viewModel.ZoomAt(center, k);
 
             e.Handled = true;
         }
+
+        //鼠标拖动平移图片
+        private bool _isDragging = false;
+        private Point _lastMousePosition;
+
+        
+        public void ImageBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            _isDragging = true;
+            ImageView.CaptureMouse();
+            _lastMousePosition = e.GetPosition(ImageBorder);
+            e.Handled = true;
+        }
+
+        public void ImageBorder_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (ImageView.IsMouseCaptured)
+            {
+                ImageView.ReleaseMouseCapture();
+            }
+            _isDragging = false;
+        }
+
+        private void ImageBorder_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (_isDragging)
+            {
+                Point currentMousePosition = e.GetPosition(ImageBorder);
+                Vector delta = currentMousePosition - _lastMousePosition;
+                _viewModel.Translate(delta.X, delta.Y);
+                _lastMousePosition = currentMousePosition;
+            }
+        }
+
     }
 }

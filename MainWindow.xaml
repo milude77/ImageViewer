@@ -16,29 +16,28 @@
             <ColumnDefinition />
         </Grid.ColumnDefinitions>
 
-        <Menu Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="1">
-            <MenuItem Header="文件">
+        <Menu Grid.Row="0" Grid.Column="0">
+            <MenuItem Header="文件(F)" HorizontalAlignment="Center">
                 <MenuItem Header="打开" Command="{Binding OpenAsyncImageCommand}"/>
                 <MenuItem Header="保存" Command="{Binding SaveImageCommand}"/>
                 <MenuItem Header="另存为" Command="{Binding SaveAsCommand}"/>
                 <MenuItem Header="退出" Command="{Binding OnExitClickCommand}"/>
             </MenuItem>
         </Menu>
-        <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="图片选择"  />
-        </StackPanel>
-        <Border x:Name="ImageBorder" Grid.Row="1" Grid.Column="1" Margin="10,10,10,10" Background="{StaticResource CheckerBrush}" ClipToBounds="True" MouseWheel="ImageBorder_MouseWheel">
-            <Image x:Name="ImageView" Source="{Binding ImageSource}" Stretch="Uniform" RenderTransformOrigin="0,0">
+        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="12,34,39,34" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
+                MouseWheel="ImageBorder_MouseWheel"
+                MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
+                MouseMove="ImageBorder_MouseMove"
+                MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
+                >
+            <Image x:Name="ImageView" Source="{Binding ImageSource}" Stretch="Uniform" RenderTransformOrigin="0,0" Margin="1,0,2,1">
                 <Image.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform x:Name="ImageScale" />
-                        <TranslateTransform x:Name="ImageTranslate" />
-                    </TransformGroup>
+                    <MatrixTransform Matrix="{Binding ImageMatrix}" />
                 </Image.RenderTransform>
             </Image>
 
         </Border>
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="310,180,0,0">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed"/>
