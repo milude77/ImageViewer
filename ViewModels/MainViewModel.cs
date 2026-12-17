@@ -142,6 +142,36 @@ namespace ImageViewer.ViewModels
             ImageMatrix = m;
         }
 
+        //顺时针旋转90度
+        public void RotateAt(Point center, double angle)
+        {
+            Matrix m = ImageMatrix;
+            m.RotateAt(angle, center.X, center.Y);
+            ImageMatrix = m;
+        }
+
+        //水平翻转
+        public void FlipHorizontal(Point center)
+        {
+            Matrix m = ImageMatrix;
+            m.ScaleAt(-1, 1, center.X, center.Y);
+            ImageMatrix = m;
+        }
+
+        //垂直翻转
+        public void FlipVertical(Point center)
+        {
+            Matrix m = ImageMatrix;
+            m.ScaleAt(1, -1, center.X, center.Y);
+            ImageMatrix = m;
+        }
+
+        //重置图片矩阵
+        public void ResetMatrix()
+        {
+            ImageMatrix = Matrix.Identity;
+        }
+
         // 更换图片文件时重置矩阵
         public void ResetZoom()
         {
@@ -156,6 +186,9 @@ namespace ImageViewer.ViewModels
             ".png" => new PngBitmapEncoder(),
             _ => new PngBitmapEncoder()
         };
+
+        //顺时针旋转90度
+        
 
         [RelayCommand]
         private async Task OnExitClick()

@@ -41,6 +41,39 @@ namespace ImageViewer
             e.Handled = true;
         }
 
+        // 顺时针旋转， 逆时针旋转， 水平翻转， 垂直翻转， 重置
+
+        /*获取Image标签中心点坐标*/
+        private Point GetImageCenter()
+        {
+            Point point = new(ImageView.ActualHeight / 2, ImageView.ActualWidth / 2);
+            return _viewModel.ImageMatrix.Transform(point);
+        }
+        private void RotateLeftButton_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.RotateAt(GetImageCenter(), 90);
+        }
+
+        private void RotateRightButton_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.RotateAt(GetImageCenter(), -90);
+        }
+
+        private void FlipHorizontalButton_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.FlipHorizontal(GetImageCenter());
+        }
+
+        private void FlipVerticalButton_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.FlipVertical(GetImageCenter());
+        }
+
+        private void ResetButton_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.ResetMatrix();
+        }
+
         //鼠标拖动平移图片
         private bool _isDragging = false;
         private Point _lastMousePosition;
@@ -49,9 +82,9 @@ namespace ImageViewer
         public void ImageBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
-            _isDragging = true;
-            ImageView.CaptureMouse();
             _lastMousePosition = e.GetPosition(ImageBorder);
+            ImageView.CaptureMouse();
+            _isDragging = true;
             e.Handled = true;
         }
 

@@ -10,6 +10,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition />
+            <RowDefinition Height="25"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -24,30 +25,36 @@
                 <MenuItem Header="退出" Command="{Binding OnExitClickCommand}"/>
             </MenuItem>
         </Menu>
-        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="12,34,39,34" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
+        <StackPanel Grid.Row="0" Grid.Column="1" Height="25"  HorizontalAlignment="Center" Orientation="Horizontal">
+            <Button Margin="4,0" Click="RotateLeftButton_Click">顺时针旋转</Button>
+            <Button Margin="4,0" Click="RotateRightButton_Click">逆时针旋转</Button>
+            <Button Margin="4,0" Click="FlipHorizontalButton_Click">水平翻转</Button>
+            <Button Margin="4,0" Click="FlipVerticalButton_Click">垂直翻转</Button>
+            <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
+        </StackPanel>
+        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="2" Margin="12,34,39,34" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
                 MouseWheel="ImageBorder_MouseWheel"
                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
                 MouseMove="ImageBorder_MouseMove"
                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
                 >
-            <Image x:Name="ImageView" Source="{Binding ImageSource}" Stretch="Uniform" RenderTransformOrigin="0,0" Margin="1,0,2,1">
-                <Image.RenderTransform>
-                    <MatrixTransform Matrix="{Binding ImageMatrix}" />
-                </Image.RenderTransform>
-            </Image>
-
+            <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ImageSource}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Border>
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="310,180,0,0">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding ImageSource}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
+        <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Center" Orientation="Horizontal">
+            <Label>
+                像素显示器
+            </Label>
+        </StackPanel>
     </Grid>
 </Window>
