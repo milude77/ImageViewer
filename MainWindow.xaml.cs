@@ -46,7 +46,7 @@ namespace ImageViewer
         /*获取Image标签中心点坐标*/
         private Point GetImageCenter()
         {
-            Point point = new(ImageView.ActualHeight / 2, ImageView.ActualWidth / 2);
+            Point point = new(ImageView.ActualWidth / 2, ImageView.ActualHeight / 2);
             return _viewModel.ImageMatrix.Transform(point);
         }
         private void RotateLeftButton_Click(object sender, RoutedEventArgs e)
@@ -105,6 +105,16 @@ namespace ImageViewer
                 Vector delta = currentMousePosition - _lastMousePosition;
                 _viewModel.Translate(delta.X, delta.Y);
                 _lastMousePosition = currentMousePosition;
+            }
+            else
+            {
+                Point local = e.GetPosition(ImageView);
+                if (_viewModel.ImageSource is null || _viewModel.ImageSource is not BitmapSource bitmap) return;
+
+                int px = (int)(local.X / ImageView.RenderSize.Width * bitmap.PixelWidth);
+                int py = (int)(local.Y / ImageView.RenderSize.Height * bitmap.PixelHeight);
+
+                _viewModel.PickColorAt(px, py);
             }
         }
 

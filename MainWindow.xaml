@@ -30,6 +30,7 @@
             <Button Margin="4,0" Click="RotateRightButton_Click">逆时针旋转</Button>
             <Button Margin="4,0" Click="FlipHorizontalButton_Click">水平翻转</Button>
             <Button Margin="4,0" Click="FlipVerticalButton_Click">垂直翻转</Button>
+            <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
             <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
         </StackPanel>
         <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="2" Margin="12,34,39,34" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
@@ -37,24 +38,74 @@
                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
                 MouseMove="ImageBorder_MouseMove"
                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
+                
                 >
-            <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
+            <Grid>
+                <Image x:Name="ImageView" Source="{Binding DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0">
+                    <Image.RenderTransform>
+                        <MatrixTransform Matrix="{Binding ImageMatrix}" />
+                    </Image.RenderTransform>
+                </Image>
+                <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImageSource}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <Border.InputBindings>
+                <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ResetMatrixCommand}" />
+            </Border.InputBindings>
+        </Border>
+        <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding ZoomText}" VerticalAlignment="Center"  Margin="8,0" />
+            <Grid Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" >
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" HorizontalAlignment="Right" Height="20" Width="20">
+                    <Rectangle.Fill>
+                        <SolidColorBrush Color="{Binding PixelColor}" />
+                    </Rectangle.Fill>
+                    <Rectangle.Style>
+                        <Style TargetType="Rectangle">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSamplingReady}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Rectangle.Style>
+                </Rectangle>
+                <TextBlock Grid.Column="1" HorizontalAlignment="Left" Text="{Binding PixelInfo}"/>
+            </Grid>
+            <TextBlock Grid.Column="1" Text="取色器加载中…" Foreground="Gray" VerticalAlignment="Center" Margin="4,0">
                 <TextBlock.Style>
-                    <Style TargetType="{x:Type TextBlock}">
+                    <Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding ImageSource}" Value="{x:Null}">
+                            <DataTrigger Binding="{Binding IsSamplingBusy}" Value="True">
                                 <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-        </Border>
-        <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Center" Orientation="Horizontal">
-            <Label>
-                像素显示器
-            </Label>
-        </StackPanel>
+            <TextBlock Grid.Column="3" Text="{Binding PixelGrayInfo}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+        </Grid>
     </Grid>
 </Window>

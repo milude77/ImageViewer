@@ -1,13 +1,18 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ImageViewer.Services;
+using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Drawing;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using ImageViewer.Services;
+
+using Point = System.Windows.Point;
+using DrawingPoint = System.Drawing.Point;
+using Color = System.Windows.Media.Color;
 
 namespace ImageViewer.ViewModels
 {
@@ -31,6 +36,7 @@ namespace ImageViewer.ViewModels
         private string? currentFilePath;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ZoomText))]
         private Matrix imageMatrix;
 
 
@@ -61,6 +67,13 @@ namespace ImageViewer.ViewModels
 
                 FileName = Path.GetFileName(filePath);
                 ResetZoom();
+                DisplaySource = ImageSource;
+                IsGrayMode = false;
+                _graySource = null;
+                if (ImageSource is BitmapSource loading)
+                {
+                    await PrepareSamplerAsync(loading);
+                }
             }
             catch(Exception ex)
             {
@@ -135,12 +148,25 @@ namespace ImageViewer.ViewModels
         }
 
         // 以鼠标坐标为中心进行图片缩放
+        private const double MinScale = 0.1;
+        private const double MaxScale = 8.0;
         public void ZoomAt(Point center, double k) 
         {
+            double current = CurrentScale;
+            if ( current < 1e-9 ) return;
+
+            double target = Math.Clamp(current * k, MinScale, MaxScale);
+            double actualK = target / current;
+            if (Math.Abs(actualK - 1.0) < 1e-9) return;
+
             Matrix m = ImageMatrix;
-            m.ScaleAt(k, k, center.X, center.Y);
+            m.ScaleAt(actualK, actualK, center.X, center.Y);
             ImageMatrix = m;
         }
+
+        //获取图片缩放比例
+        public double CurrentScale => Math.Sqrt(ImageMatrix.M11 * ImageMatrix.M11 + ImageMatrix.M12 * ImageMatrix.M12);
+        public string ZoomText => $"缩放比例: {CurrentScale * 100:F0}%";
 
         //顺时针旋转90度
         public void RotateAt(Point center, double angle)
@@ -166,10 +192,13 @@ namespace ImageViewer.ViewModels
             ImageMatrix = m;
         }
 
-        //重置图片矩阵
+        //重置图片
+        [RelayCommand]
         public void ResetMatrix()
         {
-            ImageMatrix = Matrix.Identity;
+            ImageMatrix = Matrix.Identity; //重置矩阵
+            DisplaySource = ImageSource;
+            IsGrayMode = false;          //重置灰度
         }
 
         // 更换图片文件时重置矩阵
@@ -187,8 +216,111 @@ namespace ImageViewer.ViewModels
             _ => new PngBitmapEncoder()
         };
 
-        //顺时针旋转90度
-        
+        [ObservableProperty]
+        private bool isSamplingBusy;
+
+        [ObservableProperty]
+        private bool isSamplingReady;
+
+        private BitmapSource? _samplingBitmap;
+
+        // 异步将图片转为bitmap模式
+        private async Task PrepareSamplerAsync(BitmapSource source)
+        {
+            _samplingBitmap = null;
+            IsSamplingReady = false;
+            IsSamplingBusy = true;
+            try
+            {
+                _samplingBitmap = await Task.Run(() =>
+                {
+                    var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+                    converted.Freeze();
+                    return (BitmapSource)converted;
+                });
+                IsSamplingReady = true;
+            }
+            catch(Exception ex)
+            {
+                FileName = "采样失败: " + ex.Message;
+            }
+            finally
+            {
+                IsSamplingBusy = false;
+            }
+        }
+
+        //尝试读取已转化的图片中的像素信息
+        public bool TryGetPixelInfo(int x, int y, out Color color)
+        {
+            color = default;
+            BitmapSource? bitmap = _samplingBitmap;
+            if (bitmap is null) return false;
+            if (x < 0 || x >= _samplingBitmap.PixelWidth || y < 0 || y >= _samplingBitmap.PixelHeight) return false;
+
+            
+            byte[] buffer = new byte[4];
+            bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), buffer, 4, 0);
+            color = Color.FromArgb(buffer[3], buffer[2], buffer[1], buffer[0]);
+
+            return true;
+        }
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(PixelInfo))]
+        [NotifyPropertyChangedFor(nameof(PixelGrayInfo))]
+        //鼠标坐标像素rgb信息
+        private Color _pixelColor;
+
+        public void PickColorAt(int x, int y)
+        {
+            if (TryGetPixelInfo(x, y, out Color color))
+            {
+                PixelColor = color;
+            }
+        }
+
+        // 获取r,g,b三条信息
+        public string PixelInfo => $"R:{_pixelColor.R} G:{_pixelColor.G} B:{_pixelColor.B}  #{_pixelColor.R:X2}{_pixelColor.G:X2}{_pixelColor.B:X2}";
+
+        // 获取像素灰度信息
+        public string PixelGrayInfo => $"灰度:{(int)(0.299 * _pixelColor.R + 0.587 * _pixelColor.G + 0.114 * _pixelColor.B)}";
+
+        // 彩色/灰色 模式切换
+        [ObservableProperty]
+        private ImageSource? displaySource; //ImageView显示的图片源
+        private BitmapSource? _graySource; //灰度图片缓存
+
+        [ObservableProperty]
+        private bool isGrayMode;
+
+        [RelayCommand]
+        public async Task ToggleGray()
+        {
+            if (ImageSource is not BitmapSource origin) return;
+
+            IsGrayMode = !IsGrayMode;
+
+            if (IsGrayMode)
+            {
+                _graySource ??= await Task.Run(() => ToGray(origin));
+                DisplaySource = _graySource;
+                await PrepareSamplerAsync((BitmapSource)DisplaySource);
+            }
+            else
+            {
+                DisplaySource = origin;
+                await PrepareSamplerAsync(origin);
+            }
+
+        }
+
+        private static BitmapSource ToGray(BitmapSource origin)
+        {
+            var gary = new FormatConvertedBitmap(origin, PixelFormats.Gray8, null, 0);
+            gary.Freeze();
+            return gary;
+        }
 
         [RelayCommand]
         private async Task OnExitClick()
