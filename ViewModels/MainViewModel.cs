@@ -194,10 +194,14 @@ namespace ImageViewer.ViewModels
 
         //重置图片
         [RelayCommand]
-        public void ResetMatrix()
+        public async void ResetMatrix()
         {
             ImageMatrix = Matrix.Identity; //重置矩阵
             DisplaySource = ImageSource;
+            if (ImageSource is BitmapSource origin)
+            {
+                await PrepareSamplerAsync(origin);
+            }
             IsGrayMode = false;          //重置灰度
         }
 
