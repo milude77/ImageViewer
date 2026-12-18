@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ImageViewer"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="{Binding FileName}" Height="450" Width="800">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -33,7 +33,7 @@
             <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
             <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
         </StackPanel>
-        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="2" Margin="12,34,39,34" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
+        <Border x:Name="ImageBorder" Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
                 MouseWheel="ImageBorder_MouseWheel"
                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
                 MouseMove="ImageBorder_MouseMove"
@@ -71,12 +71,12 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="{Binding ZoomText}" VerticalAlignment="Center"  Margin="8,0" />
-            <Grid Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" >
+            <Grid Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" >
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Rectangle Grid.Column="0" HorizontalAlignment="Right" Height="20" Width="20">
+                <Rectangle Grid.Column="0" Margin="5,0" HorizontalAlignment="Right" Height="20" Width="20">
                     <Rectangle.Fill>
                         <SolidColorBrush Color="{Binding PixelColor}" />
                     </Rectangle.Fill>
