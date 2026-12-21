@@ -6,7 +6,7 @@ namespace ImageViewer.Services
 {
     public interface IFilePicker
     {
-        string? PickFile(string filter = "Image Files (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png|All Files (*.*)|*.*");
+        string[]? PickFiles(string filter = "Image Files (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png|All Files (*.*)|*.*");
         string? PickSaveFile(string filter, string? suggestedName = null);
     }
 }

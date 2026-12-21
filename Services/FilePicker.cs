@@ -7,7 +7,7 @@ namespace ImageViewer.Services
 {
     public class FilePicker : IFilePicker
     {
-        public string? PickFile(string filter = "Image Files (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png|All Files (*.*)|*.*")
+        public string[]? PickFiles(string filter = "Image Files (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png|All Files (*.*)|*.*")
         {
             var openFileDialog = new OpenFileDialog
             {
@@ -15,9 +15,10 @@ namespace ImageViewer.Services
                 Filter = filter,
                 CheckFileExists = true,
                 RestoreDirectory = true,
+                Multiselect = true
             };
 
-            return openFileDialog.ShowDialog() == true ? openFileDialog.FileName : null;
+            return openFileDialog.ShowDialog() == true ? openFileDialog.FileNames : null;
         }
 
         public string? PickSaveFile(string filter, string? suggestedName = null)

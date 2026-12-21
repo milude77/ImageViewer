@@ -47,8 +47,9 @@ namespace ImageViewer
         /*获取Image标签中心点坐标*/
         private Point GetImageCenter()
         {
+            if (_viewModel.SelectedImage is null) return default;
             Point point = new(ImageView.ActualWidth / 2, ImageView.ActualHeight / 2);
-            return _viewModel.ImageMatrix.Transform(point);
+            return _viewModel.SelectedImage.Matrix.Transform(point);
         }
         private void RotateLeftButton_Click(object sender, RoutedEventArgs e)
         {
@@ -70,12 +71,9 @@ namespace ImageViewer
             _viewModel.FlipVertical(GetImageCenter());
         }
 
-        private void ResetButton_Click(object sender, RoutedEventArgs e)
+        private async void ResetButton_Click(object sender, RoutedEventArgs e)
         {
-            Task.Run(async () =>
-            {
-                await _viewModel.ResetMatrix();
-            });
+            await _viewModel.ResetMatrix();
         }
 
         //鼠标拖动平移图片
@@ -101,8 +99,11 @@ namespace ImageViewer
             _isDragging = false;
         }
 
+        //鼠标移入ImageView区域
         private void ImageBorder_MouseMove(object sender, MouseEventArgs e)
         {
+            if (_viewModel.SelectedImage is null) return;
+
             if (_isDragging)
             {
                 Point currentMousePosition = e.GetPosition(ImageBorder);
@@ -113,7 +114,7 @@ namespace ImageViewer
             else
             {
                 Point local = e.GetPosition(ImageView);
-                if (_viewModel.ImageSource is null || _viewModel.ImageSource is not BitmapSource bitmap) return;
+                if (_viewModel.SelectedImage.OriginalSource is null || _viewModel.SelectedImage.OriginalSource is not BitmapSource bitmap) return;
 
                 int px = (int)(local.X / ImageView.RenderSize.Width * bitmap.PixelWidth);
                 int py = (int)(local.Y / ImageView.RenderSize.Height * bitmap.PixelHeight);
@@ -122,5 +123,14 @@ namespace ImageViewer
             }
         }
 
+        //鼠标移出ImageView区域时隐藏像素RGB信息
+        private void Clear_RGBInfo(object sender, MouseEventArgs e)
+        {
+            _viewModel.ClearRGBInfo();
+        }
+
+        private void ListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+        }
     }
 }

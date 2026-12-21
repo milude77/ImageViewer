@@ -33,17 +33,16 @@
             <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
             <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
         </StackPanel>
-        <Border x:Name="ImageBorder" Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
+        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
                 MouseWheel="ImageBorder_MouseWheel"
                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
                 MouseMove="ImageBorder_MouseMove"
                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
-                
                 >
             <Grid>
-                <Image x:Name="ImageView" Source="{Binding DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0">
+                <Image x:Name="ImageView" Source="{Binding SelectedImage.DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
                     <Image.RenderTransform>
-                        <MatrixTransform Matrix="{Binding ImageMatrix}" />
+                        <MatrixTransform Matrix="{Binding SelectedImage.Matrix}" />
                     </Image.RenderTransform>
                 </Image>
                 <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
@@ -51,7 +50,7 @@
                         <Style TargetType="{x:Type TextBlock}">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding ImageSource}" Value="{x:Null}">
+                                <DataTrigger Binding="{Binding SelectedImage.DisplaySource}" Value="{x:Null}">
                                     <Setter Property="Visibility" Value="Visible"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -107,5 +106,19 @@
             </TextBlock>
             <TextBlock Grid.Column="3" Text="{Binding PixelGrayInfo}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
         </Grid>
+        <ListBox Grid.Row="1" 
+                 Grid.Column="0" 
+                 ItemsSource="{Binding Images}" 
+                 SelectedItem="{Binding SelectedImage}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="4">
+                        <Image Source="{Binding Thumbnail}" Width="120" Stretch="Uniform" />
+                        <TextBlock Text="{Binding FileName}" Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis" FontSize="11"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </Grid>
 </Window>

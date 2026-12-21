@@ -3,16 +3,16 @@ using CommunityToolkit.Mvvm.Input;
 using ImageViewer.Services;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-
-using Point = System.Windows.Point;
-using DrawingPoint = System.Drawing.Point;
 using Color = System.Windows.Media.Color;
+using DrawingPoint = System.Drawing.Point;
+using Point = System.Windows.Point;
 
 namespace ImageViewer.ViewModels
 {
@@ -26,55 +26,42 @@ namespace ImageViewer.ViewModels
             _filePicker = filePicker;
         }
 
+        public ObservableCollection<ImageItem> Images { get; } = new();
+
+        [ObservableProperty] 
+        private ImageItem? selectedImage;
+
         [ObservableProperty]
         private string fileName = "未选择图片";
-
-        [ObservableProperty]
-        private ImageSource? imageSource;
-
-        [ObservableProperty]
-        private string? currentFilePath;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(ZoomText))]
-        private Matrix imageMatrix;
-
 
         //异步打开图片文件
         [RelayCommand]
         private async Task OpenAsyncImage()
         {
-            string? filePath = _filePicker.PickFile(
+            string[]? files = _filePicker.PickFiles(
                 fileTypeFilter
             );
-            if (filePath is null)
+            if (files is null || files.Length == 0)
             {
                 return;    
             }
 
             try
             {
-                ImageSource = await Task.Run(() =>
+                foreach(var file in files)
                 {
-                    var bitmapImage = new BitmapImage();
-                    bitmapImage.BeginInit();
-                    bitmapImage.UriSource = new Uri(filePath);
-                    bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmapImage.EndInit();
-                    bitmapImage.Freeze(); // Freeze the image to make it cross-thread accessible
-                    return bitmapImage as ImageSource;
-                });
-
-                CurrentFilePath = filePath;
-                FileName = Path.GetFileName(filePath);
-                ResetZoom();
-                DisplaySource = ImageSource;
-                IsGrayMode = false;
-                _graySource = null;
-                if (ImageSource is BitmapSource loading)
-                {
-                    await PrepareSamplerAsync(loading);
+                    var item = await LoadImageAsync(file);
+                    if (item is not null)
+                    {
+                        Images.Add(item);
+                    }
                 }
+
+                if (SelectedImage is null && Images.Count > 0)
+                {
+                    SelectedImage = Images[^1];
+                }
+
             }
             catch(Exception ex)
             {
@@ -82,23 +69,72 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        public async Task<ImageItem?> LoadImageAsync(string filePath)
+        {
+            try
+            {
+                var original = await Task.Run(() =>
+                {
+                    var bitmapImage = new BitmapImage();
+                    bitmapImage.BeginInit();
+                    bitmapImage.UriSource = new Uri(filePath);
+                    bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmapImage.EndInit();
+                    bitmapImage.Freeze();
+                    return bitmapImage;
+                });
+
+                var thumb = await Task.Run(() => LoadThumbnail(filePath));
+                return new ImageItem
+                {
+                    FilePath = filePath,
+                    FileName = Path.GetFileName(filePath),
+                    OriginalSource = original,
+                    DisplaySource = original,
+                    Thumbnail = thumb,
+
+                };
+
+            }
+            catch (Exception ex)
+            {
+
+                FileName = "加载图片失败: " + ex.Message;
+                return null;
+            }
+        }
+
+        //获取缩略图
+        private static BitmapSource LoadThumbnail(string filePath)
+        {
+            var bi = new BitmapImage();
+            bi.BeginInit();
+            bi.UriSource = new Uri(filePath);
+            bi.DecodePixelWidth = 120;            
+            bi.CacheOption = BitmapCacheOption.OnLoad;
+            bi.EndInit();
+            bi.Freeze();
+            return bi;
+        }
+
         //保存图片
         [RelayCommand]
-        private async Task SaveImage()
+        private async Task SaveImage(ImageItem image)
         {
-            if (string.IsNullOrEmpty(CurrentFilePath))
+            if (SelectedImage is null) return;
+            if (string.IsNullOrEmpty(image.FilePath))
             {
-                await SaveAs();
+                await SaveAs(image.FilePath);
                 return;
             }
-            await WriteAsync(CurrentFilePath);
+            await WriteAsync(image.FilePath);
         }
 
         //图片另存为
         [RelayCommand]
-        private async Task SaveAs()
+        private async Task SaveAs(string imagePath)
         {
-            string? suggested = string.IsNullOrEmpty(CurrentFilePath) ? null : Path.GetFileName(CurrentFilePath);
+            string? suggested = string.IsNullOrEmpty(imagePath) ? null : Path.GetFileName(imagePath);
 
             string? path = _filePicker.PickSaveFile(
                 fileTypeFilter,
@@ -108,7 +144,6 @@ namespace ImageViewer.ViewModels
             if (path is null) return;
             if (await WriteAsync(path))
             {
-                CurrentFilePath = path;
                 FileName = Path.GetFileName(path);
             }
         }
@@ -116,7 +151,7 @@ namespace ImageViewer.ViewModels
         //异步写入图片到指定路径
         private async Task<bool> WriteAsync(string path)
         {
-            if (DisplaySource is not BitmapSource bitmap)
+            if (SelectedImage is null || SelectedImage.DisplaySource is not BitmapSource bitmap)
             {
                 FileName = "无可保存图片";
                 return false;
@@ -131,7 +166,7 @@ namespace ImageViewer.ViewModels
                     {
                         BitmapEncoder encoder = CreateEncoder(path);
                         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
+                        using var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write);
                         encoder.Save(stream);
 
                         if (File.Exists(path)) File.Replace(tempPath, path, null);
@@ -156,9 +191,9 @@ namespace ImageViewer.ViewModels
         // 图片平移
         public void Translate(double dx, double dy)
         {
-            Matrix m = ImageMatrix;
+            if (Current is not ImageItem img) return;
+            Matrix m = img.Matrix;
             m.Translate(dx, dy);
-            ImageMatrix = m;
         }
 
         // 以鼠标坐标为中心进行图片缩放
@@ -166,63 +201,79 @@ namespace ImageViewer.ViewModels
         private const double MaxScale = 8.0;
         public void ZoomAt(Point center, double k) 
         {
-            double current = CurrentScale;
+            if (Current is not ImageItem img) return;
+            double current = CurrentScale();
             if ( current < 1e-9 ) return;
 
             double target = Math.Clamp(current * k, MinScale, MaxScale);
             double actualK = target / current;
             if (Math.Abs(actualK - 1.0) < 1e-9) return;
 
-            Matrix m = ImageMatrix;
+            Matrix m = img.Matrix;
             m.ScaleAt(actualK, actualK, center.X, center.Y);
-            ImageMatrix = m;
+            img.Matrix = m;
+            OnPropertyChanged(nameof(ZoomText));
         }
 
         //获取图片缩放比例
-        public double CurrentScale => Math.Sqrt(ImageMatrix.M11 * ImageMatrix.M11 + ImageMatrix.M12 * ImageMatrix.M12);
-        public string ZoomText => $"缩放比例: {CurrentScale * 100:F0}%";
+        public double CurrentScale() 
+        {
+            if (SelectedImage is null) return 0.0;
+            return Math.Sqrt(SelectedImage.Matrix.M11 * SelectedImage.Matrix.M11 + SelectedImage.Matrix.M12 * SelectedImage.Matrix.M12);
+        } 
+            
+        public string ZoomText => $"缩放比例: {CurrentScale() * 100:F0}%";
 
         //顺时针旋转90度
         public void RotateAt(Point center, double angle)
         {
-            Matrix m = ImageMatrix;
+            if (Current is not ImageItem img) return;
+            Matrix m = img.Matrix;
             m.RotateAt(angle, center.X, center.Y);
-            ImageMatrix = m;
+            img.Matrix = m;
+            OnPropertyChanged(nameof(ZoomText));
         }
 
         //水平翻转
         public void FlipHorizontal(Point center)
         {
-            Matrix m = ImageMatrix;
+            if (Current is not ImageItem img) return;
+            Matrix m = img.Matrix;
             m.ScaleAt(-1, 1, center.X, center.Y);
-            ImageMatrix = m;
+            img.Matrix = m;
+            OnPropertyChanged(nameof(ZoomText));
         }
 
         //垂直翻转
         public void FlipVertical(Point center)
         {
-            Matrix m = ImageMatrix;
+            if (Current is not ImageItem img) return;
+            Matrix m = img.Matrix;
             m.ScaleAt(1, -1, center.X, center.Y);
-            ImageMatrix = m;
+            img.Matrix = m;
+            OnPropertyChanged(nameof(ZoomText));
         }
 
         //重置图片
         [RelayCommand]
         public async Task ResetMatrix()
         {
-            ImageMatrix = Matrix.Identity; //重置矩阵
-            IsGrayMode = false; //重置灰度
-            DisplaySource = ImageSource;
-            if (ImageSource is BitmapSource origin)
+            if (SelectedImage is null) return;
+            SelectedImage.Matrix = Matrix.Identity; //重置矩阵
+            SelectedImage.IsGrayMode= false; //重置灰度
+            SelectedImage.DisplaySource = SelectedImage.OriginalSource;
+            if (SelectedImage.OriginalSource is BitmapSource origin)
             {
-                await PrepareSamplerAsync(origin);
+                var bmp = await PrepareSamplerAsync(origin);
+                if (bmp is not null && SelectedImage is ImageItem img) img.SamplingBitmap = bmp;
             }
         }
 
         // 更换图片文件时重置矩阵
         public void ResetZoom()
         {
-            ImageMatrix = Matrix.Identity;
+            if (SelectedImage is null) return;
+            SelectedImage.Matrix = Matrix.Identity;
         }
 
         //根据文件扩展名创建对应的BitmapEncoder
@@ -240,18 +291,16 @@ namespace ImageViewer.ViewModels
         [ObservableProperty]
         private bool isSamplingReady;
 
-        private BitmapSource? _samplingBitmap;
 
         // 异步将图片转为bitmap模式
-        private async Task PrepareSamplerAsync(BitmapSource source)
+        private async Task<BitmapSource?> PrepareSamplerAsync(BitmapSource source)
         {
-            _samplingBitmap = null;
             IsSamplingReady = false;
             PixelColor = default;
             IsSamplingBusy = true;
             try
             {
-                _samplingBitmap = await Task.Run(() =>
+                var bmp = await Task.Run(() =>
                 {
                     int w = source.PixelWidth;
                     int h = source.PixelHeight;
@@ -265,10 +314,12 @@ namespace ImageViewer.ViewModels
                     return bmp;
                 });
                 IsSamplingReady = true;
+                return bmp;
             }
             catch(Exception ex)
             {
                 FileName = "采样失败: " + ex.Message;
+                return null;
             }
             finally
             {
@@ -281,7 +332,8 @@ namespace ImageViewer.ViewModels
         public bool TryGetPixelInfo(int x, int y, out Color color)
         {
             color = default;
-            BitmapSource? bitmap = _samplingBitmap;
+            if (SelectedImage is null || SelectedImage is not ImageItem) return false;
+            BitmapSource? bitmap = SelectedImage.SamplingBitmap;
             if (bitmap is null) return false;
             if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight) return false;
 
@@ -306,37 +358,40 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        //鼠标移出ImageView区域后，清除rgb信息
+        public void ClearRGBInfo()
+        {
+            PixelColor = default;
+            IsSamplingReady = false;
+        }
+
         // 获取r,g,b三条信息
         public string PixelInfo => $"R:{_pixelColor.R} G:{_pixelColor.G} B:{_pixelColor.B}  #{_pixelColor.R:X2}{_pixelColor.G:X2}{_pixelColor.B:X2}";
 
         // 获取像素灰度信息
         public string PixelGrayInfo => $"灰度:{(int)(0.299 * _pixelColor.R + 0.587 * _pixelColor.G + 0.114 * _pixelColor.B)}";
 
-        // 彩色/灰色 模式切换
-        [ObservableProperty]
-        private ImageSource? displaySource; //ImageView显示的图片源
-        private BitmapSource? _graySource; //灰度图片缓存
-
-        [ObservableProperty]
-        private bool isGrayMode;
-
         [RelayCommand]
         public async Task ToggleGray()
         {
-            if (ImageSource is not BitmapSource origin) return;
 
-            if (!IsGrayMode)
+            if (SelectedImage is not ImageItem img || img.OriginalSource is not BitmapSource origin) return;
+
+            if (!img.IsGrayMode)
             {
-                _graySource ??= await Task.Run(() => ToGray(origin));
-                DisplaySource = _graySource;
-                IsGrayMode = true;
-                await PrepareSamplerAsync((BitmapSource)DisplaySource);
+                img.GraySource ??= await Task.Run(() => ToGray(origin));
+                img.DisplaySource = img.GraySource;
+                img.IsGrayMode = true;
+                var bmp = await PrepareSamplerAsync(img.GraySource);
+                if (bmp is not null) img.SamplingBitmap = bmp;
+
             }
             else
             {
-                DisplaySource = origin;
-                IsGrayMode = false;
-                await PrepareSamplerAsync(origin);
+                img.DisplaySource = img.OriginalSource;
+                img.IsGrayMode = false;
+                var bmp = await PrepareSamplerAsync(img.OriginalSource!);
+                if (bmp is not null) img.SamplingBitmap = bmp;
             }
 
         }
@@ -356,6 +411,31 @@ namespace ImageViewer.ViewModels
             return gary;
         }
 
+        partial void OnSelectedImageChanged(ImageItem? value)
+        {
+            FileName = value?.FileName ?? "未选择图片";
+
+            PixelColor = default;
+            IsSamplingReady = false;
+
+            if(value?.DisplaySource is BitmapSource src)
+            {
+                _ = LoadSamplerAsync(value, src);
+            }
+        }
+
+        private async Task LoadSamplerAsync(ImageItem img, BitmapSource source)
+        {
+            var bmp = await PrepareSamplerAsync(source);
+            if (bmp is null) return;
+
+            // 防竞态：采样期间用户又切了图，就丢弃，不写错对象
+            if (ReferenceEquals(SelectedImage, img))
+            {
+                img.SamplingBitmap = bmp;
+            }
+        }
+
 
         public event Action? ExitRequested;
         [RelayCommand]
@@ -363,5 +443,7 @@ namespace ImageViewer.ViewModels
         {
             ExitRequested?.Invoke();
         }
+
+        private ImageItem? Current => SelectedImage;
     }
 }
