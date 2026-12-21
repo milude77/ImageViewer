@@ -65,6 +65,7 @@ namespace ImageViewer.ViewModels
                     return bitmapImage as ImageSource;
                 });
 
+                CurrentFilePath = filePath;
                 FileName = Path.GetFileName(filePath);
                 ResetZoom();
                 DisplaySource = ImageSource;
@@ -115,7 +116,7 @@ namespace ImageViewer.ViewModels
         //异步写入图片到指定路径
         private async Task<bool> WriteAsync(string path)
         {
-            if (ImageSource is not BitmapSource bitmap)
+            if (DisplaySource is not BitmapSource bitmap)
             {
                 FileName = "无可保存图片";
                 return false;
@@ -124,10 +125,23 @@ namespace ImageViewer.ViewModels
             {
                 await Task.Run(() =>
                 {
-                    BitmapEncoder encoder = CreateEncoder(path);
-                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                    using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
-                    encoder.Save(stream);
+                    string tempPath = path + ".tmp";
+
+                    try
+                    {
+                        BitmapEncoder encoder = CreateEncoder(path);
+                        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
+                        encoder.Save(stream);
+
+                        if (File.Exists(path)) File.Replace(tempPath, path, null);
+                        else File.Move(tempPath, path);
+                    }
+                    finally
+                    {
+                        // 失败时清理残留
+                        if (File.Exists(tempPath)) File.Delete(tempPath);
+                    }
                 });
                 FileName = "保存成功: " + Path.GetFileName(path);
                 return true;
@@ -194,15 +208,15 @@ namespace ImageViewer.ViewModels
 
         //重置图片
         [RelayCommand]
-        public async void ResetMatrix()
+        public async Task ResetMatrix()
         {
             ImageMatrix = Matrix.Identity; //重置矩阵
+            IsGrayMode = false; //重置灰度
             DisplaySource = ImageSource;
             if (ImageSource is BitmapSource origin)
             {
                 await PrepareSamplerAsync(origin);
             }
-            IsGrayMode = false;          //重置灰度
         }
 
         // 更换图片文件时重置矩阵
@@ -233,14 +247,22 @@ namespace ImageViewer.ViewModels
         {
             _samplingBitmap = null;
             IsSamplingReady = false;
+            PixelColor = default;
             IsSamplingBusy = true;
             try
             {
                 _samplingBitmap = await Task.Run(() =>
                 {
+                    int w = source.PixelWidth;
+                    int h = source.PixelHeight;
+                    int stride = w * 4;
+                    byte[] pixels = new byte[stride * h];
+
                     var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-                    converted.Freeze();
-                    return (BitmapSource)converted;
+                    converted.CopyPixels(pixels, stride, 0);
+                    var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+                    bmp.Freeze();
+                    return bmp;
                 });
                 IsSamplingReady = true;
             }
@@ -255,17 +277,17 @@ namespace ImageViewer.ViewModels
         }
 
         //尝试读取已转化的图片中的像素信息
+        private readonly byte[] _pixelBytes = new byte[4];
         public bool TryGetPixelInfo(int x, int y, out Color color)
         {
             color = default;
             BitmapSource? bitmap = _samplingBitmap;
             if (bitmap is null) return false;
-            if (x < 0 || x >= _samplingBitmap.PixelWidth || y < 0 || y >= _samplingBitmap.PixelHeight) return false;
+            if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight) return false;
 
             
-            byte[] buffer = new byte[4];
-            bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), buffer, 4, 0);
-            color = Color.FromArgb(buffer[3], buffer[2], buffer[1], buffer[0]);
+            bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), _pixelBytes, 4, 0);
+            color = Color.FromArgb(_pixelBytes[3], _pixelBytes[2], _pixelBytes[1], _pixelBytes[0]);
 
             return true;
         }
@@ -303,17 +325,17 @@ namespace ImageViewer.ViewModels
         {
             if (ImageSource is not BitmapSource origin) return;
 
-            IsGrayMode = !IsGrayMode;
-
-            if (IsGrayMode)
+            if (!IsGrayMode)
             {
                 _graySource ??= await Task.Run(() => ToGray(origin));
                 DisplaySource = _graySource;
+                IsGrayMode = true;
                 await PrepareSamplerAsync((BitmapSource)DisplaySource);
             }
             else
             {
                 DisplaySource = origin;
+                IsGrayMode = false;
                 await PrepareSamplerAsync(origin);
             }
 
@@ -321,15 +343,25 @@ namespace ImageViewer.ViewModels
 
         private static BitmapSource ToGray(BitmapSource origin)
         {
-            var gary = new FormatConvertedBitmap(origin, PixelFormats.Gray8, null, 0);
+            int w = origin.PixelWidth;
+            int h = origin.PixelHeight;
+            int stride = (w + 3) / 4 * 4;
+            byte[] pixels = new byte[stride * h];
+
+            var converted = new FormatConvertedBitmap(origin, PixelFormats.Gray8, null, 0);
+            converted.CopyPixels(pixels, stride, 0);
+
+            var gary = BitmapSource.Create(w, h, 96, 96, PixelFormats.Gray8, null, pixels, stride);
             gary.Freeze();
             return gary;
         }
 
+
+        public event Action? ExitRequested;
         [RelayCommand]
         private async Task OnExitClick()
         {
-            return;
+            ExitRequested?.Invoke();
         }
     }
 }

@@ -26,6 +26,7 @@ namespace ImageViewer
             InitializeComponent();
             _viewModel = new MainViewModel(new FilePicker());
             DataContext = _viewModel;
+            _viewModel.ExitRequested += Close;
         }
 
         //鼠标滚轮缩放图片
@@ -71,7 +72,10 @@ namespace ImageViewer
 
         private void ResetButton_Click(object sender, RoutedEventArgs e)
         {
-            _viewModel.ResetMatrix();
+            Task.Run(async () =>
+            {
+                await _viewModel.ResetMatrix();
+            });
         }
 
         //鼠标拖动平移图片
