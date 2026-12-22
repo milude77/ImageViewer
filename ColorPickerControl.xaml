@@ -1,0 +1,52 @@
+﻿<UserControl x:Class="ImageViewer.ColorPickerControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="clr-namespace:ImageViewer"
+    Width="200">
+
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Image x:Name="HueRing" Width="150" Height="150"
+               Grid.Row="0"
+               Source="{Binding HueRingBitmap}"
+               MouseLeftButtonDown="HueRing_MouseLeftButtonDown"
+               MouseMove="HueRing_MouseMove"
+               MouseLeftButtonUp="HueRing_MouseLeftButtonUp" />
+
+        <StackPanel Margin="8" Grid.Row="1">
+
+            <TextBlock Text="色相 H" />
+            <Slider Minimum="0" Maximum="360" Value="{Binding Hue}" />
+
+            <TextBlock Text="饱和度 S" />
+            <Slider Minimum="0" Maximum="1" Value="{Binding Saturation}" />
+
+            <TextBlock Text="明度 V" />
+            <Slider Minimum="0" Maximum="1" Value="{Binding Value}" />
+
+            <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
+            <Run Text="R:"/><Run Text="{Binding Red, Mode=OneWay}"/>
+            <Run Text="  G:"/><Run Text="{Binding Green, Mode=OneWay}"/>
+            <Run Text="  B:"/><Run Text="{Binding Blue, Mode=OneWay}"/>
+            </TextBlock>
+
+            <Border Width="60" Height="60" HorizontalAlignment="Center"
+                BorderBrush="Gray" BorderThickness="1">
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <SolidColorBrush Color="{Binding SelectedColor}" />
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Border>
+
+            <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Hex}" />
+
+        </StackPanel>
+    </Grid>
+</UserControl>
