@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
@@ -131,6 +132,44 @@ namespace ImageViewer
 
         private void ListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+        }
+
+        //双击缩略图进入编辑模式
+        private const double ThumbWidth = 160;
+        private const double EditToolDrawWidth = 160;
+        private void ThumbList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(ThumbList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item is null) return;
+            item.IsSelected = true;
+            EnterEditMode();
+        }
+
+        private void EnterEditMode()
+        {
+            AnimateColumn(ThumbColumn, ThumbWidth, 0);
+            AnimateColumn(EditColumn, 0, EditToolDrawWidth);
+        }
+
+        private void ExitEditMode(object sender, RoutedEventArgs e)
+        {
+            AnimateColumn(ThumbColumn, 0, ThumbWidth);
+            AnimateColumn(EditColumn, EditToolDrawWidth, 0);
+            _viewModel.ExitEdit();
+        }
+
+        private void AnimateColumn(ColumnDefinition column, double from, double to)
+        {
+            var anim = new GridLengthAnimation
+            {
+                From = new GridLength(from),
+                To = new GridLength(to),
+                Duration = TimeSpan.FromMilliseconds(250)
+            };
+
+
+            anim.Completed += (_, _) => column.Width = new GridLength(to);
+            column.BeginAnimation(ColumnDefinition.WidthProperty, anim);
         }
     }
 }

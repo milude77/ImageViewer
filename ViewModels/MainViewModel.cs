@@ -75,9 +75,10 @@ namespace ImageViewer.ViewModels
             {
                 var original = await Task.Run(() =>
                 {
+                    using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                     var bitmapImage = new BitmapImage();
                     bitmapImage.BeginInit();
-                    bitmapImage.UriSource = new Uri(filePath);
+                    bitmapImage.StreamSource = stream;
                     bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
                     bitmapImage.EndInit();
                     bitmapImage.Freeze();
@@ -107,9 +108,10 @@ namespace ImageViewer.ViewModels
         //获取缩略图
         private static BitmapSource LoadThumbnail(string filePath)
         {
+            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             var bi = new BitmapImage();
             bi.BeginInit();
-            bi.UriSource = new Uri(filePath);
+            bi.StreamSource = stream;
             bi.DecodePixelWidth = 120;            
             bi.CacheOption = BitmapCacheOption.OnLoad;
             bi.EndInit();
@@ -119,15 +121,15 @@ namespace ImageViewer.ViewModels
 
         //保存图片
         [RelayCommand]
-        private async Task SaveImage(ImageItem image)
+        private async Task SaveImage()
         {
             if (SelectedImage is null) return;
-            if (string.IsNullOrEmpty(image.FilePath))
+            if (string.IsNullOrEmpty(SelectedImage.FilePath))
             {
-                await SaveAs(image.FilePath);
+                await SaveAs(SelectedImage.FilePath);
                 return;
             }
-            await WriteAsync(image.FilePath);
+            await WriteAsync(SelectedImage.FilePath);
         }
 
         //图片另存为
@@ -160,22 +162,16 @@ namespace ImageViewer.ViewModels
             {
                 await Task.Run(() =>
                 {
-                    string tempPath = path + ".tmp";
-
                     try
                     {
                         BitmapEncoder encoder = CreateEncoder(path);
                         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                        using var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write);
+                        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
                         encoder.Save(stream);
-
-                        if (File.Exists(path)) File.Replace(tempPath, path, null);
-                        else File.Move(tempPath, path);
                     }
-                    finally
+                    catch(Exception ex)
                     {
-                        // 失败时清理残留
-                        if (File.Exists(tempPath)) File.Delete(tempPath);
+                        FileName = "保存失败" + ex.Message;
                     }
                 });
                 FileName = "保存成功: " + Path.GetFileName(path);
@@ -194,6 +190,7 @@ namespace ImageViewer.ViewModels
             if (Current is not ImageItem img) return;
             Matrix m = img.Matrix;
             m.Translate(dx, dy);
+            img.Matrix = m;
         }
 
         // 以鼠标坐标为中心进行图片缩放
@@ -291,6 +288,9 @@ namespace ImageViewer.ViewModels
         [ObservableProperty]
         private bool isSamplingReady;
 
+        [ObservableProperty]
+        private bool isMouseInImageView;
+
 
         // 异步将图片转为bitmap模式
         private async Task<BitmapSource?> PrepareSamplerAsync(BitmapSource source)
@@ -362,7 +362,7 @@ namespace ImageViewer.ViewModels
         public void ClearRGBInfo()
         {
             PixelColor = default;
-            IsSamplingReady = false;
+            IsMouseInImageView = false;
         }
 
         // 获取r,g,b三条信息
@@ -435,6 +435,15 @@ namespace ImageViewer.ViewModels
                 img.SamplingBitmap = bmp;
             }
         }
+
+        [ObservableProperty]
+        private bool isEditing;
+
+        [RelayCommand]
+        private void EnterEdit() => IsEditing = true;
+
+        [RelayCommand]
+        public void ExitEdit() => IsEditing = false;
 
 
         public event Action? ExitRequested;
