@@ -82,7 +82,7 @@ namespace ImageViewer.Services
             double cx = size / 2.0;
             double cy = size / 2.0;
             double outerR = size / 2.0;
-            double innerR = outerR * 0.65;
+            double innerR = outerR * 0.7;
 
             for(int y = 0; y< size; y++)
             {
@@ -121,5 +121,36 @@ namespace ImageViewer.Services
             bmp.Freeze();
             return bmp;
         }
+
+        //创建饱和度/明度块
+        public static BitmapSource CreateSatValueSquare(int size, double hue)
+        {
+            int stride = size * 4;
+            byte[] pixels = new byte[stride * size];
+
+            for (int y = 0; y < size; y++)
+            {
+                double v = 1.0 - (double)y / (size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    double s = (double)x / (size - 1);
+
+                    HsvToRgb(hue, s, v, out byte r, out byte g, out byte b);
+
+                    int idx = y * stride + x * 4;
+                    pixels[idx + 0] = b;
+                    pixels[idx + 1] = g;
+                    pixels[idx + 2] = r;
+                    pixels[idx + 3] = 255;
+                }
+            }
+
+            var bmp = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+            bmp.Freeze();
+            return bmp;
+        }
+
+        
+
     }
 }

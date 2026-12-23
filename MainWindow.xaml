@@ -176,8 +176,8 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <local:ColorPickerControl Grid.Row="1" Grid.Column="2"
-                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+        <local:ColorPickerControl Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
+                            HorizontalAlignment="Right"
                             Margin="16" />      
     </Grid>
 </Window>

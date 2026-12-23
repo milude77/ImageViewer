@@ -12,13 +12,31 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Image x:Name="HueRing" Width="150" Height="150"
-               Grid.Row="0"
-               Source="{Binding HueRingBitmap}"
-               MouseLeftButtonDown="HueRing_MouseLeftButtonDown"
-               MouseMove="HueRing_MouseMove"
-               MouseLeftButtonUp="HueRing_MouseLeftButtonUp" />
+        <Canvas Grid.Row="0" Width="200" Height="200">
+            <Grid>
+                <Image x:Name="HueRing" Width="200" Height="200"
+                       Source="{Binding HueRingBitmap}"
+                       MouseLeftButtonDown="HueRing_MouseLeftButtonDown"
+                       MouseMove="HueRing_MouseMove"
+                       MouseLeftButtonUp="HueRing_MouseLeftButtonUp"
+                       MouseLeave="HueRing_MouseLeave"/>
+                <Border Width="80" Height="80"
+                        Background="Black"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image x:Name="SatValueSquare" 
+                           Margin="1"
+                           Source="{Binding SatValueSquareBitmap}"
+                           IsHitTestVisible="False" />
+                </Border>
+            </Grid>
+            <Ellipse x:Name="HueIndicator" Width="8" Height="8" Fill="White"
+                     Canvas.Left="{Binding HueIndicatorX}" Canvas.Top="{Binding HueIndicatorY}"
+                     Stroke="Black" StrokeThickness="1" IsHitTestVisible="False"/>
 
+            <Ellipse x:Name="SatValueIndicator" Width="8" Height="8" Fill="White"
+                     Canvas.Left="{Binding SatValIndicatorX}" Canvas.Top="{Binding SatValIndicatorY}"
+                     Stroke="Black" StrokeThickness="1" IsHitTestVisible="False"/>
+        </Canvas>
         <StackPanel Margin="8" Grid.Row="1">
 
             <TextBlock Text="色相 H" />
@@ -32,8 +50,8 @@
 
             <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
             <Run Text="R:"/><Run Text="{Binding Red, Mode=OneWay}"/>
-            <Run Text="  G:"/><Run Text="{Binding Green, Mode=OneWay}"/>
-            <Run Text="  B:"/><Run Text="{Binding Blue, Mode=OneWay}"/>
+            <Run Text="G:"/><Run Text="{Binding Green, Mode=OneWay}"/>
+            <Run Text="B:"/><Run Text="{Binding Blue, Mode=OneWay}"/>
             </TextBlock>
 
             <Border Width="60" Height="60" HorizontalAlignment="Center"
