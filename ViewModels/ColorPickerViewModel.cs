@@ -84,6 +84,7 @@ namespace ImageViewer.ViewModels
         }
 
         public Color SelectedColor => ColorConverter.HsvToColor(Hue, Saturation, Value);
+
         public BitmapSource SatValueSquareBitmap => ColorConverter.CreateSatValueSquare(80, Hue);
 
 

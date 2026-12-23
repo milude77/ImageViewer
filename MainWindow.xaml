@@ -54,6 +54,10 @@
                         DefaultDrawingAttributes="{Binding BrushAttributes}"
                         EditingMode="None"
                         Visibility="Collapsed"/>
+                <!-- 图形绘制图层 -->
+                <Canvas x:Name="ShapeCanvas"
+                        Background="Transparent"
+                        Visibility="Collapsed"/>
                 <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
@@ -154,25 +158,25 @@
                 <StackPanel Margin="12,16" VerticalAlignment="Top">
                     <TextBlock Text="编辑工具" FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-                    <Button Margin="0,4" Click="EnableBrush">
+                    <Button Tag="{x:Static local:DrawMode.Brush}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="PencilOutline" />
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="{x:Static local:DrawMode.Erase}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="Eraser" />
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="{x:Static local:DrawMode.SquareOutline}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="SquareOutline"/>
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="CircleOutline" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="CircleOutline"/>
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="Arrow" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="ArrowBottomRight"/>
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="Mosaic" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="Checkerboard "/>
                     </Button>
-                    <Button Margin="0,4">
+                    <Button Tag="Eraser" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="Eyedropper "/>
                     </Button>
                     
@@ -184,8 +188,14 @@
             </Border>
         </Grid>
         <local:ColorPickerControl Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
-                            HorizontalAlignment="Right"
-                            Margin="16" />      
+                             HorizontalAlignment="Right" Margin="16"
+                             SelectedColor="{Binding DataContext.BrushColor,
+                             RelativeSource={RelativeSource AncestorType=Window}, 
+                             Mode=TwoWay}"
+                             BrushSize="{Binding DataContext.BrushSize,
+                             RelativeSource={RelativeSource AncestorType=Window}, 
+                             Mode=TwoWay}"
+                             />      
     </Grid>
 </Window>
 

@@ -145,7 +145,7 @@ namespace ImageViewer.Services
                 }
             }
 
-            var bmp = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+            var bmp = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
             bmp.Freeze();
             return bmp;
         }

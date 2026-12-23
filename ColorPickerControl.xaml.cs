@@ -30,10 +30,25 @@ namespace ImageViewer
                     Colors.Red,
                     FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
+        public static readonly DependencyProperty BrushSizeProperty =
+            DependencyProperty.Register(
+                nameof(BrushSize),
+                typeof(double),
+                typeof(ColorPickerControl),
+                new FrameworkPropertyMetadata(
+                    1.0,
+                    FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+
         public Color SelectedColor
         {
             get => (Color)GetValue(SelectedColorProperty);
             set => SetValue(SelectedColorProperty, value);
+        }
+
+        public double BrushSize
+        {
+            get => (double)GetValue(BrushSizeProperty);
+            set => SetValue(BrushSizeProperty, value);
         }
 
 

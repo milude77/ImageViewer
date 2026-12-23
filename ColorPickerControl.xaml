@@ -51,21 +51,23 @@
             <Slider Minimum="0" Maximum="1" Value="{Binding Value}" />
 
             <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
-            <Run Text="R:"/><Run Text="{Binding Red, Mode=OneWay}"/>
-            <Run Text="G:"/><Run Text="{Binding Green, Mode=OneWay}"/>
-            <Run Text="B:"/><Run Text="{Binding Blue, Mode=OneWay}"/>
             </TextBlock>
 
-            <Border Width="60" Height="60" HorizontalAlignment="Center"
+            <Border Width="80" Height="30" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 BorderBrush="Gray" BorderThickness="1">
-                <Rectangle>
-                    <Rectangle.Fill>
-                        <SolidColorBrush Color="{Binding SelectedColor}" />
-                    </Rectangle.Fill>
-                </Rectangle>
+                <Grid>
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <SolidColorBrush Color="{Binding SelectedColor}" />
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Hex}" />
+                </Grid>
             </Border>
-
-            <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Hex}" />
+            <TextBlock Text="字体大小" />
+            <Slider Minimum="0" Maximum="20" Value="{Binding BrushSize,
+                RelativeSource={RelativeSource AncestorType=UserControl},
+                Mode=TwoWay}" />
 
         </StackPanel>
     </Grid>

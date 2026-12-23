@@ -19,6 +19,7 @@ namespace ImageViewer
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
+    public enum DrawMode { Brush, Erase, SquareOutline, CircleOutline, Arrow, Mosaic, Eyedropper };
     public partial class MainWindow : Window
     {
 
@@ -33,7 +34,14 @@ namespace ImageViewer
             {
                 if (e.PropertyName == nameof(MainViewModel.BrushColor))
                 {
-                    SetBrush(_viewModel.BrushColor, 3);
+                    SetBrush(_viewModel.BrushColor, _viewModel.BrushSize);
+                }
+            };
+            _viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.BrushSize))
+                {
+                    SetBrush(_viewModel.BrushColor, _viewModel.BrushSize);
                 }
             };
         }
@@ -161,6 +169,7 @@ namespace ImageViewer
 
         private void ExitEditMode(object sender, RoutedEventArgs e)
         {
+            DrawCanvas.EditingMode = InkCanvasEditingMode.None;
             AnimateColumn(ThumbColumn, 0, ThumbWidth);
             AnimateColumn(EditColumn, EditToolDrawWidth, 0);
             _viewModel.ExitEdit();
@@ -180,19 +189,54 @@ namespace ImageViewer
             column.BeginAnimation(ColumnDefinition.WidthProperty, anim);
         }
 
-        //进入画笔模式
-        private void EnableBrush(object sender, RoutedEventArgs e)
+        private void Mode_ButtonClick(object sender, RoutedEventArgs e)
         {
-            DrawCanvas.Visibility = Visibility.Visible;
-            DrawCanvas.EditingMode = InkCanvasEditingMode.Ink;
-            var color = _viewModel.BrushColor;
-            SetBrush(color, 3);
+            if (sender is Button { Tag: DrawMode mode })
+            {
+                SwichEditMode(mode);
+            }
         }
 
-        //关闭画笔模式
-        private void ExitEditMode()
+        //编辑工具模式选择
+        private void SwichEditMode(DrawMode mode)
         {
-            DrawCanvas.EditingMode = InkCanvasEditingMode.None;
+            switch (mode)
+            {
+                //进入画笔模式
+                case DrawMode.Brush:
+                    ShapeCanvas.Visibility = Visibility.Collapsed;
+                    DrawCanvas.Visibility = Visibility.Visible;
+                    DrawCanvas.EditingMode = InkCanvasEditingMode.Ink;
+                    var color = _viewModel.BrushColor;
+                    SetBrush(color, 3);
+                    break;
+                //橡皮擦
+                case DrawMode.Erase:
+                    DrawCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
+                    break;
+                //矩形工具
+                case DrawMode.SquareOutline:
+                    DrawCanvas.Visibility = Visibility.Collapsed;
+                    ShapeCanvas.Visibility = Visibility.Visible;
+                    break;
+                //圆形工具
+                case DrawMode.CircleOutline:
+                    DrawCanvas.Visibility = Visibility.Collapsed;
+                    ShapeCanvas.Visibility = Visibility.Visible;
+                    break;
+                //箭头工具
+                case DrawMode.Arrow:
+                    DrawCanvas.Visibility = Visibility.Collapsed;
+                    ShapeCanvas.Visibility = Visibility.Visible;
+                    break;
+                //马赛克
+                case DrawMode.Mosaic:
+                    break;
+                //吸管
+                case DrawMode.Eyedropper:
+                    break;
+
+            }
         }
 
         //设置画笔取色
@@ -205,12 +249,6 @@ namespace ImageViewer
                 Height = thickness,
                 IsHighlighter = false
             };
-        }
-
-        //橡皮擦
-        private void EnableErase()
-        {
-            DrawCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
         }
     }
 }

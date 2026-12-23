@@ -126,7 +126,7 @@ namespace ImageViewer.ViewModels
             if (SelectedImage is null) return;
             if (string.IsNullOrEmpty(SelectedImage.FilePath))
             {
-                await SaveAs(SelectedImage.FilePath);
+                await SaveAs();
                 return;
             }
             await WriteAsync(SelectedImage.FilePath);
@@ -134,9 +134,9 @@ namespace ImageViewer.ViewModels
 
         //图片另存为
         [RelayCommand]
-        private async Task SaveAs(string imagePath)
+        private async Task SaveAs()
         {
-            string? suggested = string.IsNullOrEmpty(imagePath) ? null : Path.GetFileName(imagePath);
+            string? suggested = string.IsNullOrEmpty(SelectedImage?.FilePath) ? null : Path.GetFileName(SelectedImage?.FilePath);
 
             string? path = _filePicker.PickSaveFile(
                 fileTypeFilter,
@@ -293,6 +293,9 @@ namespace ImageViewer.ViewModels
 
         [ObservableProperty]
         private Color brushColor = Colors.Red;
+
+        [ObservableProperty]
+        private double brushSize = 3.0;
 
 
         // 异步将图片转为bitmap模式
