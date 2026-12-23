@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Ink;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using CommunityToolkit.Mvvm;
@@ -28,6 +29,13 @@ namespace ImageViewer
             _viewModel = new MainViewModel(new FilePicker());
             DataContext = _viewModel;
             _viewModel.ExitRequested += Close;
+            _viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.BrushColor))
+                {
+                    SetBrush(_viewModel.BrushColor, 3);
+                }
+            };
         }
 
         //鼠标滚轮缩放图片
@@ -81,7 +89,7 @@ namespace ImageViewer
         private bool _isDragging = false;
         private Point _lastMousePosition;
 
-        
+
         public void ImageBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
@@ -170,6 +178,39 @@ namespace ImageViewer
 
             anim.Completed += (_, _) => column.Width = new GridLength(to);
             column.BeginAnimation(ColumnDefinition.WidthProperty, anim);
+        }
+
+        //进入画笔模式
+        private void EnableBrush(object sender, RoutedEventArgs e)
+        {
+            DrawCanvas.Visibility = Visibility.Visible;
+            DrawCanvas.EditingMode = InkCanvasEditingMode.Ink;
+            var color = _viewModel.BrushColor;
+            SetBrush(color, 3);
+        }
+
+        //关闭画笔模式
+        private void ExitEditMode()
+        {
+            DrawCanvas.EditingMode = InkCanvasEditingMode.None;
+        }
+
+        //设置画笔取色
+        private void SetBrush(Color color, double thickness)
+        {
+            DrawCanvas.DefaultDrawingAttributes = new DrawingAttributes
+            {
+                Color = color,
+                Width = thickness,
+                Height = thickness,
+                IsHighlighter = false
+            };
+        }
+
+        //橡皮擦
+        private void EnableErase()
+        {
+            DrawCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
         }
     }
 }

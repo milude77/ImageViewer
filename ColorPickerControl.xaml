@@ -12,21 +12,23 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Canvas Grid.Row="0" Width="200" Height="200">
-            <Grid>
-                <Image x:Name="HueRing" Width="200" Height="200"
-                       Source="{Binding HueRingBitmap}"
-                       MouseLeftButtonDown="HueRing_MouseLeftButtonDown"
-                       MouseMove="HueRing_MouseMove"
-                       MouseLeftButtonUp="HueRing_MouseLeftButtonUp"
-                       MouseLeave="HueRing_MouseLeave"/>
+        <Canvas Grid.Row="0" Width="200" Height="200" x:Name="PickerArea"
+                Background="Transparent"
+                MouseLeftButtonDown="PickerArea_MouseLeftButtonDown"
+                MouseMove="PickerArea_MouseMove"
+                MouseLeftButtonUp="PickerArea_MouseLeftButtonUp">
+            <Grid >
+                <Image  x:Name="HueRing" Width="200" Height="200"
+                        Source="{Binding HueRingBitmap}"
+                        IsHitTestVisible="False"
+                       />
                 <Border Width="80" Height="80"
                         Background="Black"
                         HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Image x:Name="SatValueSquare" 
                            Margin="1"
                            Source="{Binding SatValueSquareBitmap}"
-                           IsHitTestVisible="False" />
+                           IsHitTestVisible="False"/>
                 </Border>
             </Grid>
             <Ellipse x:Name="HueIndicator" Width="8" Height="8" Fill="White"

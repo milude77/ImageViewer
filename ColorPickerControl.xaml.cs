@@ -19,89 +19,126 @@ namespace ImageViewer
     /// </summary>
     public partial class ColorPickerControl : UserControl
     {
+
+        //控件对外暴露属性
+        public static readonly DependencyProperty SelectedColorProperty =
+            DependencyProperty.Register(
+                nameof(SelectedColor),
+                typeof(Color),
+                typeof(ColorPickerControl),
+                new FrameworkPropertyMetadata(
+                    Colors.Red,
+                    FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+
+        public Color SelectedColor
+        {
+            get => (Color)GetValue(SelectedColorProperty);
+            set => SetValue(SelectedColorProperty, value);
+        }
+
+
         private readonly ColorPickerViewModel _viewModel;
         public ColorPickerControl()
         {
             InitializeComponent();
             _viewModel = new ColorPickerViewModel();
             DataContext = _viewModel;
+            _viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ColorPickerViewModel.SelectedColor)) SelectedColor = _viewModel.SelectedColor;
+            };
         }
 
-        private bool _hueDragging;
+        private enum PickRegion { None, Hue, SatValue }
+        private PickRegion _activeRegion = PickRegion.None;
 
-        private void HueRing_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void PickerArea_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            _hueDragging = true;
-            (sender as UIElement)?.CaptureMouse();
-            UpdateHueFromRing(e.GetPosition(sender as IInputElement));
+            var pos = e.GetPosition(PickerArea);
+
+            _activeRegion = RegionAt(pos);
+
+            if(_activeRegion == PickRegion.None)
+            {
+                PickerArea.ReleaseMouseCapture();
+                return;
+            }
+
+            PickerArea.CaptureMouse();
+            ApplyUpdate(pos);
+            e.Handled = true;
         }
 
-        private void HueRing_MouseMove(object sender, MouseEventArgs e)
+        private void PickerArea_MouseMove(object sender, MouseEventArgs e)
         {
-            if (_hueDragging)
-                UpdateHueFromRing(e.GetPosition(sender as IInputElement));
+            if (_activeRegion == PickRegion.None) return;
+            if (!PickerArea.IsMouseCaptured) return;
+            ApplyUpdate(e.GetPosition(PickerArea));
+            e.Handled = true;
         }
 
-        private void HueRing_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void PickerArea_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            _hueDragging = false;
-            (sender as UIElement)?.ReleaseMouseCapture();
+            _activeRegion = PickRegion.None;
+            PickerArea.ReleaseMouseCapture();
+            e.Handled = true;
         }
 
-        private void HueRing_MouseLeave(object sender, MouseEventArgs e)
+        private PickRegion RegionAt(Point pos)
         {
+            double size = HueRing.ActualWidth;
+            double cx = size / 2.0;
+            double cy = size / 2.0;
 
+            double sq = SatValueSquare.ActualWidth;
+            double half = sq / 2.0;
+            if (Math.Abs(pos.X - cx) < half && Math.Abs(pos.Y - cy) <= half) return PickRegion.SatValue;
+
+            double outerR = size / 2.0;
+            double innerR = outerR * 0.7;
+            double dist = Math.Sqrt((pos.X - cx) * (pos.X - cx) + (pos.Y - cy) * (pos.Y - cy));
+            if (dist >= innerR && dist <= outerR) return PickRegion.Hue;
+
+            return PickRegion.None;
         }
 
+        private void ApplyUpdate(Point pos)
+        {
+            if(_activeRegion == PickRegion.Hue)
+            {
+                UpdateHueFromRing(pos);
+            }
+            else if(_activeRegion == PickRegion.SatValue)
+            {
+                UpdateSatValue(pos);
+            }
+        }
+
+        //更新色相环指示器位置
         private void UpdateHueFromRing(Point pos)
         {
             if (_viewModel is null) return;
             double size = HueRing.ActualWidth;   // 正方形，宽高相等
             double cx = size / 2.0;
             double cy = size / 2.0;
-
-            double squareHalf = SatValueSquare.ActualWidth / 2.0;
-
-            if (Math.Abs(pos.X - cx) <= squareHalf && Math.Abs(pos.Y - cy) <= squareHalf)
-            {
-                double s = (pos.X - (cx - squareHalf)) / SatValueSquare.ActualWidth;
-                double v = 1.0 - (pos.Y - (cy - squareHalf)) / SatValueSquare.ActualWidth;
-                _viewModel.Saturation = Math.Clamp(s, 0, 1);
-                _viewModel.Value = Math.Clamp(v, 0, 1);
-                return;
-            }
-
             double angle = Math.Atan2(pos.Y - cy, pos.X - cx) * 180 / Math.PI;
             if (angle < 0) angle += 360;
 
-            _viewModel.Hue = angle;   // 直接设置 Hue
+            _viewModel.Hue = angle;
         }
 
-        ////更新色相/饱和度指示器坐标
-        //private void UpdateIndicators()
-        //{
-        //    double size = HueRing.ActualWidth;
-        //    double cx = size / 2.0;
-        //    double cy = size / 2.0;
-
-        //    double outerR = size / 2.0;
-        //    double innerR = size / 2.0;
-        //    double midR = (outerR + innerR) / 2.0;
-
-
-        //    double hueRad = _viewModel.Hue * Math.PI / 180;
-
-        //    Canvas.SetLeft(HueIndicator, cx + midR * Math.Cos(hueRad) - HueIndicator.Width / 2);
-        //    Canvas.SetTop(HueIndicator, cy + midR * Math.Cos(hueRad) - HueIndicator.Height / 2);
-
-        //    double sq = SatValueSquare.ActualWidth;
-        //    double left = cx - sq / 2.0;
-        //    double top = cy - sq / 2.0;
-        //    double svX = left + _viewModel.Saturation * sq;
-        //    double svY = top + (1.0 - _viewModel.Value) * sq;
-
-        //    Canvas.SetLeft(SatValueIndicator, svX - SatValueIndicator.Width / 2);
-        //    Canvas.SetLeft(SatValueIndicator, svY - SatValueIndicator.Height / 2);
-        //}
+        //更新饱和度块指示器位置
+        private void UpdateSatValue(Point pos)
+        {
+            if (_viewModel is null) return;
+            double size = HueRing.ActualWidth;   // 正方形，宽高相等
+            double cx = size / 2.0;
+            double cy = size / 2.0;
+            double squareHalf = SatValueSquare.ActualWidth / 2.0;
+            double s = (pos.X - (cx - squareHalf)) / SatValueSquare.ActualWidth;
+            double v = 1.0 - (pos.Y - (cy - squareHalf)) / SatValueSquare.ActualWidth;
+            _viewModel.Saturation = Math.Clamp(s, 0, 1);
+            _viewModel.Value = Math.Clamp(v, 0, 1);
+        }
     }
 }

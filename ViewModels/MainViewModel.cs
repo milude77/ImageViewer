@@ -291,6 +291,9 @@ namespace ImageViewer.ViewModels
         [ObservableProperty]
         private bool isMouseInImageView;
 
+        [ObservableProperty]
+        private Color brushColor = Colors.Red;
+
 
         // 异步将图片转为bitmap模式
         private async Task<BitmapSource?> PrepareSamplerAsync(BitmapSource source)
