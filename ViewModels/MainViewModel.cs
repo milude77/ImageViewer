@@ -4,10 +4,12 @@ using ImageViewer.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Color = System.Windows.Media.Color;
@@ -16,7 +18,7 @@ using Point = System.Windows.Point;
 
 namespace ImageViewer.ViewModels
 {
-    public partial class MainViewModel : ObservableObject
+    public partial class MainViewModel : ObservableObject, INotifyPropertyChanged
     {
         private readonly IFilePicker _filePicker;
 
@@ -24,6 +26,7 @@ namespace ImageViewer.ViewModels
         public MainViewModel(IFilePicker filePicker)
         {
             _filePicker = filePicker;
+            AddCommand = new Services.RelayCommand(Add, AwalyTrueFunc);
         }
 
         public ObservableCollection<ImageItem> Images { get; } = new();
@@ -460,5 +463,29 @@ namespace ImageViewer.ViewModels
         }
 
         private ImageItem? Current => SelectedImage;
+
+
+        //这是一块写[ObservableObject]和[NotifyPropertyChangedFor]的区域
+        private int _count;
+        public int Count
+        {
+            get => _count;
+            private set
+            {
+                if (_count == value) return;
+                _count = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
+            }
+        }
+
+        public ICommand AddCommand { get; }
+
+        public Func<bool> AwalyTrueFunc = () => true;
+        public void Add()
+        {
+            Count++;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

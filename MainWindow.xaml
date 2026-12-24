@@ -179,7 +179,13 @@
                     <Button Tag="Eraser" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="Eyedropper "/>
                     </Button>
-                    
+
+                    <Button Content="电子木鱼" Command="{Binding AddCommand}"/>
+                    <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
+                        <Run Text="已敲木鱼:"/><Run Text="{Binding Count, Mode=OneWay}"/>
+                    </TextBlock>
+
+
 
                     <Separator Margin="0,12"/>
 
