@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ImageViewer"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
-        Title="{Binding FileName}" Height="450" Width="800">
+        Title="ImageViewer" Height="450" Width="800">
     
     <Grid>
         <Grid.RowDefinitions>
@@ -52,14 +52,14 @@
                 <InkCanvas x:Name="DrawCanvas"
                         Background="Transparent"
                         EditingMode="None"
-                        Visibility="Collapsed"/>
+                        IsHitTestVisible="False"/>
                 <!-- 图形绘制图层 -->
                 <Canvas x:Name="ShapeCanvas"
                         Background="Transparent"
-                        Visibility="Collapsed"
                         MouseLeftButtonDown="ShapeCanvas_MouseLeftButtonDown"
                         MouseMove="ShapeCanvas_MouseMove"
-                        MouseLeftButtonUp="ShapeCanvas_MouseLeftButtonUp"/>
+                        MouseLeftButtonUp="ShapeCanvas_MouseLeftButtonUp"
+                        IsHitTestVisible="False"/>
                 <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
@@ -169,10 +169,10 @@
                     <Button Tag="{x:Static local:DrawMode.SquareOutline}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="SquareOutline"/>
                     </Button>
-                    <Button Tag="CircleOutline" Margin="0,4" Click="Mode_ButtonClick">
+                    <Button Tag="{x:Static local:DrawMode.CircleOutline}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="CircleOutline"/>
                     </Button>
-                    <Button Tag="Arrow" Margin="0,4" Click="Mode_ButtonClick">
+                    <Button Tag="{x:Static local:DrawMode.Arrow}" Margin="0,4" Click="Mode_ButtonClick">
                         <iconPacks:PackIconMaterial Kind="ArrowBottomRight"/>
                     </Button>
                     <Button Tag="Mosaic" Margin="0,4" Click="Mode_ButtonClick">

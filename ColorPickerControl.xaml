@@ -65,7 +65,7 @@
                 </Grid>
             </Border>
             <TextBlock Text="字体大小" />
-            <Slider Minimum="0" Maximum="20" Value="{Binding BrushSize,
+            <Slider Minimum="0.1" Maximum="20" Value="{Binding BrushSize,
                 RelativeSource={RelativeSource AncestorType=UserControl},
                 Mode=TwoWay}" />
 

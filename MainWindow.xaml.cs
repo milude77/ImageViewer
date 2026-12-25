@@ -170,6 +170,9 @@ namespace ImageViewer
 
         private void ExitEditMode(object sender, RoutedEventArgs e)
         {
+            _viewModel.IsEditing = false;
+            DrawCanvas.IsHitTestVisible = false;
+            ShapeCanvas.IsHitTestVisible = false;
             DrawCanvas.EditingMode = InkCanvasEditingMode.None;
             AnimateColumn(ThumbColumn, 0, ThumbWidth);
             AnimateColumn(EditColumn, EditToolDrawWidth, 0);
@@ -199,37 +202,52 @@ namespace ImageViewer
         }
 
         //编辑工具模式选择
+        private DrawMode _currentShape;
         private void SwichEditMode(DrawMode mode)
         {
+            var color = _viewModel.BrushColor;
+            SetBrush(color, 3);
+            _viewModel.IsEditing = true;
             switch (mode)
             {
                 //进入画笔模式
                 case DrawMode.Brush:
-                    _viewModel.IsEditing = true;
-                    DrawCanvas.Visibility = Visibility.Visible;
+                    DrawCanvas.IsHitTestVisible = true;
+                    ShapeCanvas.IsHitTestVisible = false;
                     DrawCanvas.EditingMode = InkCanvasEditingMode.Ink;
-                    var color = _viewModel.BrushColor;
-                    SetBrush(color, 3);
                     break;
                 //橡皮擦
                 case DrawMode.Erase:
+                    DrawCanvas.IsHitTestVisible = true;
+                    ShapeCanvas.IsHitTestVisible = false;
                     DrawCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
                     break;
                 //矩形工具
                 case DrawMode.SquareOutline:
-                    _viewModel.IsEditing = true;
+                    _currentShape = DrawMode.SquareOutline;
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //圆形工具
                 case DrawMode.CircleOutline:
+                    _currentShape = DrawMode.CircleOutline;
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //箭头工具
                 case DrawMode.Arrow:
+                    _currentShape = DrawMode.Arrow;
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
+                    _currentShape = DrawMode.Arrow;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //马赛克
                 case DrawMode.Mosaic:
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
                     break;
                 //吸管
                 case DrawMode.Eyedropper:
@@ -259,8 +277,21 @@ namespace ImageViewer
 
         //形状画布鼠标捕获
         private Point _shape_start_point;
-        private Rectangle? _rectangle;
+        private Shape? _rectangle;
         private bool _isDrawing;
+
+        private void DrawingShape<T>() where T : Shape, new()
+        {
+             var shape = new T
+            {
+                Stroke = new SolidColorBrush(_brushColor),
+                StrokeThickness = _thickness,
+                Fill = Brushes.Transparent
+
+            };
+            _rectangle = shape;
+
+        }
         private void ShapeCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
@@ -268,30 +299,50 @@ namespace ImageViewer
             
             _shape_start_point = e.GetPosition(ShapeCanvas);
             ShapeCanvas.CaptureMouse();
-            _rectangle = new Rectangle
+            switch (_currentShape) 
             {
-                Stroke = new SolidColorBrush(_brushColor),
-                StrokeThickness = _thickness,
-                Fill = Brushes.Transparent
-
-            };
-
-            Canvas.SetLeft(_rectangle, _shape_start_point.X);
-            Canvas.SetTop(_rectangle, _shape_start_point.Y);
-            ShapeCanvas.Children.Add(_rectangle);
+                case DrawMode.SquareOutline:
+                    DrawingShape<Rectangle>();
+                    break;
+                case DrawMode.CircleOutline:
+                    DrawingShape<Ellipse>();
+                    break;
+                case DrawMode.Arrow:
+                    _rectangle = _viewModel.BuildArrow(_shape_start_point, _shape_start_point,
+                            new SolidColorBrush(_brushColor), _thickness);
+                    ShapeCanvas.Children.Add(_rectangle);
+                    break;
+            }
+            if(_currentShape == DrawMode.SquareOutline || _currentShape == DrawMode.CircleOutline ){
+                Canvas.SetLeft(_rectangle, _shape_start_point.X);
+                Canvas.SetTop(_rectangle, _shape_start_point.Y);
+                ShapeCanvas.Children.Add(_rectangle);
+            }
             e.Handled = true;
         }
 
         private void ShapeCanvas_MouseMove(object sender, MouseEventArgs e)
         {
+            Point cur = e.GetPosition(ShapeCanvas);
             if (_rectangle is null || !_isDrawing) return;
-            Point currentPoint = e.GetPosition(ShapeCanvas);
-            double x = Math.Min(currentPoint.X, _shape_start_point.X);
-            double y = Math.Min(currentPoint.Y, _shape_start_point.Y);
-            Canvas.SetLeft(_rectangle, x);
-            Canvas.SetTop(_rectangle, y);
-            _rectangle.Width = Math.Abs(currentPoint.X - _shape_start_point.X);
-            _rectangle.Height = Math.Abs(currentPoint.Y - _shape_start_point.Y);
+            if (_currentShape == DrawMode.SquareOutline || _currentShape == DrawMode.CircleOutline)
+            {
+                Point currentPoint = cur;
+                double x = Math.Min(currentPoint.X, _shape_start_point.X);
+                double y = Math.Min(currentPoint.Y, _shape_start_point.Y);
+                Canvas.SetLeft(_rectangle, x);
+                Canvas.SetTop(_rectangle, y);
+                _rectangle.Width = Math.Abs(currentPoint.X - _shape_start_point.X);
+                _rectangle.Height = Math.Abs(currentPoint.Y - _shape_start_point.Y);
+            }
+            else if(_currentShape == DrawMode.Arrow)
+            {
+                var arrow = _viewModel.BuildArrow(_shape_start_point, cur, new SolidColorBrush(_brushColor), _thickness);
+                ((Path)_rectangle).Data = arrow.Data;
+                ((Path)_rectangle).Stroke = arrow.Stroke;
+                ((Path)_rectangle).StrokeThickness = arrow.StrokeThickness;
+                ((Path)_rectangle).Fill = arrow.Fill;
+            }
             e.Handled = true;
         }
 

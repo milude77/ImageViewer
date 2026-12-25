@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Color = System.Windows.Media.Color;
 using DrawingPoint = System.Drawing.Point;
+using Brush = System.Windows.Media.Brush;
 using Point = System.Windows.Point;
 
 namespace ImageViewer.ViewModels
@@ -430,6 +431,27 @@ namespace ImageViewer.ViewModels
             {
                 _ = LoadSamplerAsync(value, src);
             }
+        }
+
+        public System.Windows.Shapes.Path BuildArrow(Point from, Point to, Brush stroke, double thickness)
+        {
+            var wing = VectorComputation.ArrowVectorComputation(from, to);
+
+            var geo = new PathGeometry();
+            var mainFig = new PathFigure { StartPoint = from };
+            mainFig.Segments.Add(new LineSegment(to, true));
+
+            var leftFig = new PathFigure { StartPoint = to };
+            leftFig.Segments.Add(new LineSegment(wing[0], true));
+
+            var rightFig = new PathFigure { StartPoint = to };
+            rightFig.Segments.Add(new LineSegment(wing[1], true));
+
+            geo.Figures.Add(mainFig);
+            geo.Figures.Add(leftFig);
+            geo.Figures.Add(rightFig);
+
+            return new System.Windows.Shapes.Path { Data = geo, Stroke = stroke, StrokeThickness = thickness, Fill = System.Windows.Media.Brushes.Transparent };
         }
 
         private async Task LoadSamplerAsync(ImageItem img, BitmapSource source)
