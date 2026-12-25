@@ -101,6 +101,7 @@ namespace ImageViewer
         public void ImageBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
+            if (_viewModel.IsEditing) return;
             _lastMousePosition = e.GetPosition(ImageBorder);
             ImageView.CaptureMouse();
             _isDragging = true;
@@ -204,7 +205,7 @@ namespace ImageViewer
             {
                 //进入画笔模式
                 case DrawMode.Brush:
-                    ShapeCanvas.Visibility = Visibility.Collapsed;
+                    _viewModel.IsEditing = true;
                     DrawCanvas.Visibility = Visibility.Visible;
                     DrawCanvas.EditingMode = InkCanvasEditingMode.Ink;
                     var color = _viewModel.BrushColor;
@@ -216,17 +217,15 @@ namespace ImageViewer
                     break;
                 //矩形工具
                 case DrawMode.SquareOutline:
-                    DrawCanvas.Visibility = Visibility.Collapsed;
+                    _viewModel.IsEditing = true;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //圆形工具
                 case DrawMode.CircleOutline:
-                    DrawCanvas.Visibility = Visibility.Collapsed;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //箭头工具
                 case DrawMode.Arrow:
-                    DrawCanvas.Visibility = Visibility.Collapsed;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
                 //马赛克
@@ -239,9 +238,15 @@ namespace ImageViewer
             }
         }
 
-        //设置画笔取色
+        private Color _brushColor;
+        private double _thickness;
+
+        //设置画笔取色/粗细
         private void SetBrush(Color color, double thickness)
         {
+            _brushColor = color;
+            _thickness = thickness;
+
             DrawCanvas.DefaultDrawingAttributes = new DrawingAttributes
             {
                 Color = color,
@@ -249,6 +254,53 @@ namespace ImageViewer
                 Height = thickness,
                 IsHighlighter = false
             };
+        }
+
+
+        //形状画布鼠标捕获
+        private Point _shape_start_point;
+        private Rectangle? _rectangle;
+        private bool _isDrawing;
+        private void ShapeCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            _isDrawing = true;
+            
+            _shape_start_point = e.GetPosition(ShapeCanvas);
+            ShapeCanvas.CaptureMouse();
+            _rectangle = new Rectangle
+            {
+                Stroke = new SolidColorBrush(_brushColor),
+                StrokeThickness = _thickness,
+                Fill = Brushes.Transparent
+
+            };
+
+            Canvas.SetLeft(_rectangle, _shape_start_point.X);
+            Canvas.SetTop(_rectangle, _shape_start_point.Y);
+            ShapeCanvas.Children.Add(_rectangle);
+            e.Handled = true;
+        }
+
+        private void ShapeCanvas_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (_rectangle is null || !_isDrawing) return;
+            Point currentPoint = e.GetPosition(ShapeCanvas);
+            double x = Math.Min(currentPoint.X, _shape_start_point.X);
+            double y = Math.Min(currentPoint.Y, _shape_start_point.Y);
+            Canvas.SetLeft(_rectangle, x);
+            Canvas.SetTop(_rectangle, y);
+            _rectangle.Width = Math.Abs(currentPoint.X - _shape_start_point.X);
+            _rectangle.Height = Math.Abs(currentPoint.Y - _shape_start_point.Y);
+            e.Handled = true;
+        }
+
+        private void ShapeCanvas_MouseLeftButtonUp(object sender, MouseEventArgs e)
+        {
+            ShapeCanvas.ReleaseMouseCapture();
+            _isDrawing = false;
+            _rectangle = null;
+            e.Handled = true;
         }
     }
 }

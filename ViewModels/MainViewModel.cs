@@ -18,7 +18,7 @@ using Point = System.Windows.Point;
 
 namespace ImageViewer.ViewModels
 {
-    public partial class MainViewModel : ObservableObject, INotifyPropertyChanged
+    public partial class MainViewModel : ObservableObject
     {
         private readonly IFilePicker _filePicker;
 
@@ -26,7 +26,6 @@ namespace ImageViewer.ViewModels
         public MainViewModel(IFilePicker filePicker)
         {
             _filePicker = filePicker;
-            AddCommand = new Services.RelayCommand(Add, AwalyTrueFunc);
         }
 
         public ObservableCollection<ImageItem> Images { get; } = new();
@@ -466,26 +465,33 @@ namespace ImageViewer.ViewModels
 
 
         //这是一块写[ObservableObject]和[NotifyPropertyChangedFor]的区域
+        [ObservableProperty]
         private int _count;
-        public int Count
-        {
-            get => _count;
-            private set
-            {
-                if (_count == value) return;
-                _count = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
-            }
-        }
 
-        public ICommand AddCommand { get; }
-
-        public Func<bool> AwalyTrueFunc = () => true;
-        public void Add()
+        [RelayCommand]
+        private void Add()
         {
             Count++;
         }
+    //    public int Count
+    //    {
+    //        get => _count;
+    //        private set
+    //        {
+    //            if (_count == value) return;
+    //            _count = value;
+    //            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
+    //        }
+    //    }
 
-        public event PropertyChangedEventHandler? PropertyChanged;
+    //    public ICommand AddCommand { get; }
+
+    //    public Func<bool> AwalyTrueFunc = () => true;
+    //    public void Add()
+    //    {
+    //        Count++;
+    //    }
+
+    //    public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

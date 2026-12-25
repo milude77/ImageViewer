@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ImageViewer"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
-        Title="ImageViewer" Height="450" Width="800">
+        Title="{Binding FileName}" Height="450" Width="800">
     
     <Grid>
         <Grid.RowDefinitions>
@@ -51,13 +51,15 @@
                 <!-- 编辑图层 -->
                 <InkCanvas x:Name="DrawCanvas"
                         Background="Transparent"
-                        DefaultDrawingAttributes="{Binding BrushAttributes}"
                         EditingMode="None"
                         Visibility="Collapsed"/>
                 <!-- 图形绘制图层 -->
                 <Canvas x:Name="ShapeCanvas"
                         Background="Transparent"
-                        Visibility="Collapsed"/>
+                        Visibility="Collapsed"
+                        MouseLeftButtonDown="ShapeCanvas_MouseLeftButtonDown"
+                        MouseMove="ShapeCanvas_MouseMove"
+                        MouseLeftButtonUp="ShapeCanvas_MouseLeftButtonUp"/>
                 <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
