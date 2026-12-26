@@ -31,7 +31,7 @@ namespace ImageViewer.ViewModels
 
         public ObservableCollection<ImageItem> Images { get; } = new();
 
-        [ObservableProperty] 
+        [ObservableProperty]
         private ImageItem? selectedImage;
 
         [ObservableProperty]
@@ -426,8 +426,9 @@ namespace ImageViewer.ViewModels
 
             PixelColor = default;
             IsSamplingReady = false;
+            ImageViewAble();
 
-            if(value?.DisplaySource is BitmapSource src)
+            if (value?.DisplaySource is BitmapSource src)
             {
                 _ = LoadSamplerAsync(value, src);
             }
@@ -435,16 +436,19 @@ namespace ImageViewer.ViewModels
 
         public System.Windows.Shapes.Path BuildArrow(Point from, Point to, Brush stroke, double thickness)
         {
-            var wing = VectorComputation.ArrowVectorComputation(from, to);
+            var wing = VectorComputation.ArrowVectorComputation(from, to, thickness, out double ofx, out double ofy);
 
+            double halfThickness = thickness / 2.0;
             var geo = new PathGeometry();
             var mainFig = new PathFigure { StartPoint = from };
             mainFig.Segments.Add(new LineSegment(to, true));
 
-            var leftFig = new PathFigure { StartPoint = to };
+            var leftStartPoint = new Point(to.X + ofx, to.Y + ofy );
+            var leftFig = new PathFigure { StartPoint = leftStartPoint };
             leftFig.Segments.Add(new LineSegment(wing[0], true));
 
-            var rightFig = new PathFigure { StartPoint = to };
+            var rightStartPoint = new Point(to.X - ofx, to.Y - ofy);
+            var rightFig = new PathFigure { StartPoint = rightStartPoint };
             rightFig.Segments.Add(new LineSegment(wing[1], true));
 
             geo.Figures.Add(mainFig);
@@ -485,6 +489,19 @@ namespace ImageViewer.ViewModels
 
         private ImageItem? Current => SelectedImage;
 
+        [ObservableProperty]
+        private double imageViewWidth;
+
+        [ObservableProperty]
+        private double imageViewHeight;
+
+        //将imageView固定为图片大小，不随窗口大小变化
+        private void ImageViewAble()
+        {
+            if (SelectedImage?.OriginalSource is not BitmapSource bmp) return;
+            ImageViewWidth = bmp.Width;
+            ImageViewHeight = bmp.Height;
+        }
 
         //这是一块写[ObservableObject]和[NotifyPropertyChangedFor]的区域
         [ObservableProperty]

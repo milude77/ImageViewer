@@ -43,23 +43,35 @@
                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
                 >
             <Grid>
-                <Image x:Name="ImageView" Source="{Binding SelectedImage.DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
+                <Image Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}" x:Name="ImageView" Source="{Binding SelectedImage.DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
                     <Image.RenderTransform>
                         <MatrixTransform Matrix="{Binding SelectedImage.Matrix}" />
                     </Image.RenderTransform>
                 </Image>
                 <!-- 编辑图层 -->
-                <InkCanvas x:Name="DrawCanvas"
+                <InkCanvas
+                        Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}"
+                        x:Name="DrawCanvas"
                         Background="Transparent"
                         EditingMode="None"
-                        IsHitTestVisible="False"/>
+                        IsHitTestVisible="False">
+                    <InkCanvas.RenderTransform>
+                        <MatrixTransform Matrix="{Binding SelectedImage.Matrix}" />
+                    </InkCanvas.RenderTransform>
+                </InkCanvas>
                 <!-- 图形绘制图层 -->
-                <Canvas x:Name="ShapeCanvas"
+                <Canvas 
+                        Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}"
+                        x:Name="ShapeCanvas"
                         Background="Transparent"
                         MouseLeftButtonDown="ShapeCanvas_MouseLeftButtonDown"
                         MouseMove="ShapeCanvas_MouseMove"
                         MouseLeftButtonUp="ShapeCanvas_MouseLeftButtonUp"
-                        IsHitTestVisible="False"/>
+                        IsHitTestVisible="False">
+                    <Canvas.RenderTransform>
+                        <MatrixTransform Matrix="{Binding SelectedImage.Matrix}" />
+                    </Canvas.RenderTransform>
+                </Canvas>
                 <TextBlock Text="请选择图片" FontSize="20" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" >
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
