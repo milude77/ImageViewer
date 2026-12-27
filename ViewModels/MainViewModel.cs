@@ -436,26 +436,19 @@ namespace ImageViewer.ViewModels
 
         public System.Windows.Shapes.Path BuildArrow(Point from, Point to, Brush stroke, double thickness)
         {
-            var wing = VectorComputation.ArrowVectorComputation(from, to, thickness, out double ofx, out double ofy);
+            var wing = VectorComputation.ArrowVectorComputation(from, to, thickness);
 
-            double halfThickness = thickness / 2.0;
             var geo = new PathGeometry();
-            var mainFig = new PathFigure { StartPoint = from };
+            var mainFig = new PathFigure { StartPoint = from, IsClosed = false };
             mainFig.Segments.Add(new LineSegment(to, true));
 
-            var leftStartPoint = new Point(to.X + ofx, to.Y + ofy );
-            var leftFig = new PathFigure { StartPoint = leftStartPoint };
-            leftFig.Segments.Add(new LineSegment(wing[0], true));
-
-            var rightStartPoint = new Point(to.X - ofx, to.Y - ofy);
-            var rightFig = new PathFigure { StartPoint = rightStartPoint };
-            rightFig.Segments.Add(new LineSegment(wing[1], true));
-
             geo.Figures.Add(mainFig);
-            geo.Figures.Add(leftFig);
-            geo.Figures.Add(rightFig);
 
-            return new System.Windows.Shapes.Path { Data = geo, Stroke = stroke, StrokeThickness = thickness, Fill = System.Windows.Media.Brushes.Transparent };
+            var headFig = new PathFigure { StartPoint = to, IsClosed = true };
+            headFig.Segments.Add(new PolyLineSegment(new[] { wing[0], wing[1] }, true));
+            geo.Figures.Add(headFig);
+
+            return new System.Windows.Shapes.Path { Data = geo, Stroke = stroke, StrokeThickness = thickness, Fill = stroke };
         }
 
         private async Task LoadSamplerAsync(ImageItem img, BitmapSource source)
