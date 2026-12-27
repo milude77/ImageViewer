@@ -36,14 +36,15 @@
             <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
             <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
         </StackPanel>
-        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" ClipToBounds="True" 
+        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" 
+                ClipToBounds="True"
                 MouseWheel="ImageBorder_MouseWheel"
                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
                 MouseMove="ImageBorder_MouseMove"
                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
                 >
-            <Grid>
-                <Image Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}" x:Name="ImageView" Source="{Binding SelectedImage.DisplaySource}" Stretch="Uniform" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
+            <Grid Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}">
+                <Image Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}" x:Name="ImageView" Source="{Binding SelectedImage.DisplaySource}" Stretch="None" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
                     <Image.RenderTransform>
                         <MatrixTransform Matrix="{Binding SelectedImage.Matrix}" />
                     </Image.RenderTransform>
