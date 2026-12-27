@@ -349,9 +349,69 @@ namespace ImageViewer
         private void ShapeCanvas_MouseLeftButtonUp(object sender, MouseEventArgs e)
         {
             ShapeCanvas.ReleaseMouseCapture();
+
+            var shape = _rectangle;
+            if (shape is not null)
+            {
+                _undoOptions.Push(() => { 
+                    ShapeCanvas.Children.Remove(shape);
+
+                });
+
+                _options.Push(shape);
+
+                _redoOptions.Clear();
+                CommandManager.InvalidateRequerySuggested();
+            }
+
             _isDrawing = false;
             _rectangle = null;
             e.Handled = true;
+        }
+
+        private readonly Stack<Action> _undoOptions = new();
+        private readonly Stack<Shape> _options = new();
+        private readonly Stack<Action> _redoOptions = new();
+
+        private void Undo_Option(object sender, ExecutedRoutedEventArgs  e)
+        {
+            if (_undoOptions.Count > 0)
+            {
+                var shape = _options.Pop();
+                _undoOptions.Pop().Invoke();
+                
+                if(shape is not null)
+                {
+                    _redoOptions.Push(() =>
+                    {
+                        _options.Push(shape);
+                        ShapeCanvas.Children.Add(shape);
+                    });
+                }
+            }
+        }
+
+        private void Undo_CanOption(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = _undoOptions.Count > 0;
+        }
+
+        private void Redo_Option(object sender, ExecutedRoutedEventArgs e)
+        {
+            if (_redoOptions.Count > 0)
+            {
+                _redoOptions.Pop().Invoke();
+                var shape = _options.Peek();
+                if (shape is not null)
+                {
+                    _undoOptions.Push(() => ShapeCanvas.Children.Remove(shape));
+                }
+            }
+        }
+
+        private void Redo_CanOption(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = _redoOptions.Count > 0;
         }
     }
 }

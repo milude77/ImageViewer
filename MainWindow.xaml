@@ -217,5 +217,16 @@
                              Mode=TwoWay}"
                              />      
     </Grid>
+
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static ApplicationCommands.Undo}"
+                        Executed="Undo_Option"
+                        CanExecute="Undo_CanOption"
+                        />
+        <CommandBinding Command="{x:Static ApplicationCommands.Redo}"
+                Executed="Redo_Option"
+                CanExecute="Redo_CanOption"
+                />
+    </Window.CommandBindings>
 </Window>
 
