@@ -6,13 +6,16 @@
     xmlns:local="clr-namespace:ImageViewer"
     Width="200">
 
-    <Grid Margin="0,8,0,0">
+    <Grid Height="500" Width="200" Margin="0,8,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <Canvas Grid.Row="0" Width="200" Height="200" x:Name="PickerArea"
+        <Canvas Grid.Row="0" Grid.Column="0" Width="200" Height="200" x:Name="PickerArea"
                 Background="Transparent"
                 MouseLeftButtonDown="PickerArea_MouseLeftButtonDown"
                 MouseMove="PickerArea_MouseMove"
@@ -39,7 +42,7 @@
                      Canvas.Left="{Binding SatValIndicatorX}" Canvas.Top="{Binding SatValIndicatorY}"
                      Stroke="Black" StrokeThickness="1" IsHitTestVisible="False"/>
         </Canvas>
-        <StackPanel Margin="8" Grid.Row="1">
+        <StackPanel Margin="8" Grid.Row="1" Grid.Column="0">
 
             <TextBlock Text="色相 H" />
             <Slider Minimum="0" Maximum="360" Value="{Binding Hue}" />

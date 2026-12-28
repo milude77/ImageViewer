@@ -415,7 +415,7 @@ namespace ImageViewer.ViewModels
             var converted = new FormatConvertedBitmap(origin, PixelFormats.Gray8, null, 0);
             converted.CopyPixels(pixels, stride, 0);
 
-            var gary = BitmapSource.Create(w, h, 96, 96, PixelFormats.Gray8, null, pixels, stride);
+            var gary = BitmapSource.Create(w, h, origin.DpiX, origin.DpiY, PixelFormats.Gray8, null, pixels, stride);
             gary.Freeze();
             return gary;
         }

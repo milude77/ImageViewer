@@ -13,6 +13,7 @@ using System.Windows.Shapes;
 using CommunityToolkit.Mvvm;
 using ImageViewer.Services;
 using ImageViewer.ViewModels;
+using System.Windows.Controls.Primitives;
 
 namespace ImageViewer
 {
@@ -193,10 +194,14 @@ namespace ImageViewer
             column.BeginAnimation(ColumnDefinition.WidthProperty, anim);
         }
 
+        private ToggleButton? _currentToolButton;
         private void Mode_ButtonClick(object sender, RoutedEventArgs e)
         {
-            if (sender is Button { Tag: DrawMode mode })
+            if (sender is ToggleButton { Tag: DrawMode mode } toggleBtn )
             {
+                if (_currentToolButton is not null && _currentToolButton != toggleBtn) _currentToolButton.IsChecked = false;
+                _currentToolButton = toggleBtn;
+                toggleBtn.IsChecked = true;
                 SwichEditMode(mode);
             }
         }
