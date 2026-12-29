@@ -45,6 +45,12 @@ namespace ImageViewer
                     SetBrush(_viewModel.BrushColor, _viewModel.BrushSize);
                 }
             };
+
+            SizeChanged += (_, e) =>
+            {
+                _viewModel.BorderSizeChange(e.NewSize.Width - ImageTool.ActualWidth - ColorPaletee.ActualWidth - 50, e.NewSize.Height - InfoLab.ActualHeight - MartixOptions.ActualHeight - 50);
+            };
+
         }
 
         //鼠标滚轮缩放图片
@@ -417,6 +423,15 @@ namespace ImageViewer
         private void Redo_CanOption(object sender, CanExecuteRoutedEventArgs e)
         {
             e.CanExecute = _redoOptions.Count > 0;
+        }
+
+        //捕获ImageBorderSize变化
+        private void ImageBorder_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            double borderNewWidth = e.NewSize.Width;
+            double borderNewHeight = e.NewSize.Height;
+
+            _viewModel.BorderSizeChange(borderNewWidth, borderNewHeight);
         }
     }
 }

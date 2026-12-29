@@ -89,15 +89,18 @@ namespace ImageViewer.ViewModels
                 });
 
                 var thumb = await Task.Run(() => LoadThumbnail(filePath));
-                return new ImageItem
+                var item = new ImageItem
                 {
                     FilePath = filePath,
                     FileName = Path.GetFileName(filePath),
                     OriginalSource = original,
                     DisplaySource = original,
                     Thumbnail = thumb,
-
+                    ImageViewWidth = CurrendBorderWidth,
+                    ImageViewHeight = CurrendBorderHeight
                 };
+
+                return item;
 
             }
             catch (Exception ex)
@@ -426,7 +429,6 @@ namespace ImageViewer.ViewModels
 
             PixelColor = default;
             IsSamplingReady = false;
-            ImageViewAble();
 
             if (value?.DisplaySource is BitmapSource src)
             {
@@ -482,20 +484,6 @@ namespace ImageViewer.ViewModels
 
         private ImageItem? Current => SelectedImage;
 
-        [ObservableProperty]
-        private double imageViewWidth;
-
-        [ObservableProperty]
-        private double imageViewHeight;
-
-        //将imageView固定为图片大小，不随窗口大小变化
-        private void ImageViewAble()
-        {
-            if (SelectedImage?.OriginalSource is not BitmapSource bmp) return;
-            ImageViewWidth = bmp.Width;
-            ImageViewHeight = bmp.Height;
-        }
-
         //这是一块写[ObservableObject]和[NotifyPropertyChangedFor]的区域
         [ObservableProperty]
         private int _count;
@@ -505,25 +493,38 @@ namespace ImageViewer.ViewModels
         {
             Count++;
         }
-    //    public int Count
-    //    {
-    //        get => _count;
-    //        private set
-    //        {
-    //            if (_count == value) return;
-    //            _count = value;
-    //            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
-    //        }
-    //    }
 
-    //    public ICommand AddCommand { get; }
+        [ObservableProperty]
+        private double currendBorderWidth;
+        [ObservableProperty]
+        private double currendBorderHeight;
 
-    //    public Func<bool> AwalyTrueFunc = () => true;
-    //    public void Add()
-    //    {
-    //        Count++;
-    //    }
+        public void BorderSizeChange(double width, double height)
+        {
+            CurrendBorderWidth = Math.Max(width, SelectedImage?.ImageViewWidth ?? 0);
+            CurrendBorderHeight = Math.Max(height, SelectedImage?.ImageViewHeight ?? 0);
+        }
 
-    //    public event PropertyChangedEventHandler? PropertyChanged;
+        /*   public int Count
+            {
+                get => _count;
+                private set
+                {
+                    if (_count == value) return;
+                    _count = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
+                }
+            }
+
+            public ICommand AddCommand { get; }
+
+            public Func<bool> AwalyTrueFunc = () => true;
+            public void Add()
+            {
+                Count++;
+            }
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+        */
     }
 }

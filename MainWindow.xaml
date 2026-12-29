@@ -28,7 +28,7 @@
                 <MenuItem Header="退出" Command="{Binding OnExitClickCommand}"/>
             </MenuItem>
         </Menu>
-        <StackPanel Grid.Row="0" Grid.Column="1" Height="25"  HorizontalAlignment="Center" Orientation="Horizontal">
+        <StackPanel x:Name="MartixOptions" Grid.Row="0" Grid.Column="1" Height="25"  HorizontalAlignment="Center" Orientation="Horizontal">
             <Button Margin="4,0" Command="Undo">撤销</Button>
             <Button Margin="4,0" Command="Redo">重做</Button>
             <Button Margin="4,0" Click="RotateLeftButton_Click">顺时针旋转</Button>
@@ -38,20 +38,20 @@
             <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
             <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
         </StackPanel>
-        <Border x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" 
-                ClipToBounds="True"
-                MouseWheel="ImageBorder_MouseWheel"
-                MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
-                MouseMove="ImageBorder_MouseMove"
-                MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
+        <Border  x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" 
+                 Width="{Binding CurrendBorderWidth}" Height="{Binding CurrendBorderHeight}"
+                 ClipToBounds="True"
+                 MouseWheel="ImageBorder_MouseWheel"
+                 MouseLeftButtonDown="ImageBorder_MouseLeftButtonDown"
+                 MouseMove="ImageBorder_MouseMove"
+                 MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
                 >
-            <Grid x:Name="ImageView" Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}">
-                <Image Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}" Source="{Binding SelectedImage.DisplaySource}" Stretch="None" RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
+            <Grid x:Name="ImageView" Width="{Binding SelectedImage.ImageViewWidth}" Height="{Binding SelectedImage.ImageViewHeight}">
+                <Image  Source="{Binding SelectedImage.DisplaySource}"  RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
 
                 </Image>
                 <!-- 编辑图层 -->
                 <InkCanvas
-                        Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}"
                         x:Name="DrawCanvas"
                         Background="Transparent"
                         EditingMode="None"
@@ -60,7 +60,6 @@
                 </InkCanvas>
                 <!-- 图形绘制图层 -->
                 <Canvas 
-                        Width="{Binding ImageViewWidth}" Height="{Binding ImageViewHeight}"
                         x:Name="ShapeCanvas"
                         Background="Transparent"
                         MouseLeftButtonDown="ShapeCanvas_MouseLeftButtonDown"
@@ -89,7 +88,7 @@
                 <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ResetMatrixCommand}" />
             </Border.InputBindings>
         </Border>
-        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center">
+        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="InfoLab" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
@@ -136,7 +135,7 @@
             </TextBlock>
             <TextBlock Grid.Column="2" Text="{Binding PixelGrayInfo}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
         </Grid>
-        <Grid Grid.Column="0" Grid.Row="1" Grid.RowSpan="2">
+        <Grid Grid.Column="0" Grid.Row="1" Grid.RowSpan="2" x:Name="ImageTool">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="EditColumn" Width="0"/>
                 <ColumnDefinition x:Name="ThumbColumn" Width="160" />
@@ -207,7 +206,7 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <local:ColorPickerControl Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
+        <local:ColorPickerControl x:Name="ColorPaletee" Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
                              HorizontalAlignment="Right" Margin="16"
                              SelectedColor="{Binding DataContext.BrushColor,
                              RelativeSource={RelativeSource AncestorType=Window}, 

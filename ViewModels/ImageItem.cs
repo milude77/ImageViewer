@@ -20,5 +20,7 @@ namespace ImageViewer.ViewModels
         [ObservableProperty] private bool isGrayMode;
         [ObservableProperty] private BitmapSource? samplingBitmap;
         [ObservableProperty] private BitmapSource? graySource;
+        [ObservableProperty] private double imageViewWidth;
+        [ObservableProperty] private double imageViewHeight;
     }
 }
