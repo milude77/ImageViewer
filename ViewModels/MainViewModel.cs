@@ -111,6 +111,22 @@ namespace ImageViewer.ViewModels
             }
         }
 
+        //图片初始缩放比例
+        private void ComputeInitialScale(ImageItem value)
+        {
+            if (SelectedImage is null ||  SelectedImage?.OriginalSource is not BitmapSource bmp) return;
+            if (_originBorderWidth <= 0 || _originBorderHeight <= 0) return;
+            if (bmp.PixelWidth <= 0 || bmp.PixelHeight <= 0) return;
+
+            double scaleW = _originBorderWidth / bmp.PixelWidth;
+            double scaleH = _originBorderHeight / bmp.PixelHeight;
+
+            double initScale = Math.Min(scaleW, scaleH);
+
+            value.InitScale = initScale;
+            value.Matrix = new Matrix(initScale, 0, 0, initScale, 0, 0);
+        }
+
         //获取缩略图
         private static BitmapSource LoadThumbnail(string filePath)
         {
@@ -262,7 +278,7 @@ namespace ImageViewer.ViewModels
         public async Task ResetMatrix()
         {
             if (SelectedImage is null) return;
-            SelectedImage.Matrix = Matrix.Identity; //重置矩阵
+            SelectedImage.Matrix = new Matrix(SelectedImage.InitScale, 0, 0, SelectedImage.InitScale, 0, 0); //重置矩阵
             SelectedImage.IsGrayMode= false; //重置灰度
             SelectedImage.DisplaySource = SelectedImage.OriginalSource;
             if (SelectedImage.OriginalSource is BitmapSource origin)
@@ -272,12 +288,6 @@ namespace ImageViewer.ViewModels
             }
         }
 
-        // 更换图片文件时重置矩阵
-        public void ResetZoom()
-        {
-            if (SelectedImage is null) return;
-            SelectedImage.Matrix = Matrix.Identity;
-        }
 
         //根据文件扩展名创建对应的BitmapEncoder
         private static BitmapEncoder CreateEncoder(string path) => Path.GetExtension(path).ToLowerInvariant() switch
@@ -434,6 +444,7 @@ namespace ImageViewer.ViewModels
             {
                 _ = LoadSamplerAsync(value, src);
             }
+            ComputeInitialScale(value);
             ImageChangedBorderChange();
         }
 

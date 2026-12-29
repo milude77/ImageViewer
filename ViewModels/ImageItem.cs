@@ -22,5 +22,6 @@ namespace ImageViewer.ViewModels
         [ObservableProperty] private BitmapSource? graySource;
         [ObservableProperty] private double imageViewWidth;
         [ObservableProperty] private double imageViewHeight;
+        [ObservableProperty] private double initScale;
     }
 }
