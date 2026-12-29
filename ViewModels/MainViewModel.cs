@@ -96,8 +96,8 @@ namespace ImageViewer.ViewModels
                     OriginalSource = original,
                     DisplaySource = original,
                     Thumbnail = thumb,
-                    ImageViewWidth = CurrendBorderWidth,
-                    ImageViewHeight = CurrendBorderHeight
+                    ImageViewWidth = original.PixelWidth,
+                    ImageViewHeight = original.PixelHeight
                 };
 
                 return item;
@@ -434,6 +434,7 @@ namespace ImageViewer.ViewModels
             {
                 _ = LoadSamplerAsync(value, src);
             }
+            ImageChangedBorderChange();
         }
 
         public System.Windows.Shapes.Path BuildArrow(Point from, Point to, Brush stroke, double thickness)
@@ -463,6 +464,7 @@ namespace ImageViewer.ViewModels
             {
                 img.SamplingBitmap = bmp;
             }
+
         }
 
         [ObservableProperty]
@@ -499,10 +501,26 @@ namespace ImageViewer.ViewModels
         [ObservableProperty]
         private double currendBorderHeight;
 
+        [ObservableProperty]
+        private double imageViewWidth;
+        [ObservableProperty]
+        private double imageViewHeight;
+
+        private double _originBorderWidth;
+        private double _originBorderHeight;
+
         public void BorderSizeChange(double width, double height)
         {
             CurrendBorderWidth = Math.Max(width, SelectedImage?.ImageViewWidth ?? 0);
             CurrendBorderHeight = Math.Max(height, SelectedImage?.ImageViewHeight ?? 0);
+            _originBorderWidth = width;
+            _originBorderHeight = height;
+        }
+
+        private void ImageChangedBorderChange()
+        {
+            CurrendBorderWidth = Math.Max(_originBorderWidth, SelectedImage?.ImageViewWidth ?? 0);
+            CurrendBorderHeight = Math.Max(_originBorderHeight, SelectedImage?.ImageViewHeight ?? 0);
         }
 
         /*   public int Count

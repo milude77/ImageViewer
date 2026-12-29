@@ -186,7 +186,7 @@
                     <ToggleButton Tag="{x:Static local:DrawMode.Arrow}" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
                         <iconPacks:PackIconMaterial Kind="ArrowBottomRight"/>
                     </ToggleButton >
-                    <ToggleButton  Tag="Mosaic" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
+                    <ToggleButton Tag="{x:Static local:DrawMode.Mosaic}" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
                         <iconPacks:PackIconMaterial Kind="Checkerboard "/>
                     </ToggleButton>
                     <ToggleButton  Tag="Eraser" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
