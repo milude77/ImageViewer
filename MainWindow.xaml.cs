@@ -51,6 +51,34 @@ namespace ImageViewer
                 _viewModel.BorderSizeChange(e.NewSize.Width - ImageTool.ActualWidth - ColorPaletee.ActualWidth - 50, e.NewSize.Height - InfoLab.ActualHeight - MartixOptions.ActualHeight - 50);
             };
 
+            // 画笔/橡皮擦的笔迹进入撤销栈
+            DrawCanvas.StrokeCollected += DrawCanvas_StrokeCollected;
+            DrawCanvas.StrokeErasing += DrawCanvas_StrokeErasing;
+
+        }
+
+        // 笔迹压入撤销栈
+        private void DrawCanvas_StrokeCollected(object sender, InkCanvasStrokeCollectedEventArgs e)
+        {
+            var stroke = e.Stroke;
+            _undoStack.Push((
+                undo: () => DrawCanvas.Strokes.Remove(stroke),
+                redo: () => DrawCanvas.Strokes.Add(stroke)));
+            _redoStack.Clear();
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        // 擦掉的笔迹压入统一撤销栈
+        private void DrawCanvas_StrokeErasing(object sender, InkCanvasStrokeErasingEventArgs e)
+        {
+            var erased = e.Stroke;
+            if (erased is null) return;
+
+            _undoStack.Push((
+                undo: () => DrawCanvas.Strokes.Add(erased),
+                redo: () => DrawCanvas.Strokes.Remove(erased)));
+            _redoStack.Clear();
+            CommandManager.InvalidateRequerySuggested();
         }
 
         //鼠标滚轮缩放图片
@@ -576,7 +604,7 @@ namespace ImageViewer
             var wb = EnsureMosaicBitmap();
             if (wb is null) return;
 
-            // 保存打码前的快照，构造撤销/重做动作（统一栈）
+            // 保存打码前的快照，构造撤销/重做动作
             var before = CaptureMosaicSnapshot();
             if (before is null) return;
 
@@ -599,7 +627,7 @@ namespace ImageViewer
             var after = CaptureMosaicSnapshot();
             if (after is null) return;
 
-            // 撤销：恢复打码前；重做：恢复打码后（成对压入）
+            // 撤销和重做均为恢复快照
             _undoStack.Push((
                 undo: () => RestoreMosaicSnapshot(before),
                 redo: () => RestoreMosaicSnapshot(after)));
