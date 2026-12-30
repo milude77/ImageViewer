@@ -64,7 +64,6 @@ namespace ImageViewer.ViewModels
                 {
                     SelectedImage = Images[^1];
                 }
-
             }
             catch(Exception ex)
             {
@@ -100,6 +99,8 @@ namespace ImageViewer.ViewModels
                     ImageViewHeight = original.PixelHeight
                 };
 
+                ComputeInitialScale(item);
+
                 return item;
 
             }
@@ -114,7 +115,7 @@ namespace ImageViewer.ViewModels
         //图片初始缩放比例
         private void ComputeInitialScale(ImageItem value)
         {
-            if (SelectedImage is null ||  SelectedImage?.OriginalSource is not BitmapSource bmp) return;
+            if (value?.OriginalSource is not BitmapSource bmp) return;
             if (_originBorderWidth <= 0 || _originBorderHeight <= 0) return;
             if (bmp.PixelWidth <= 0 || bmp.PixelHeight <= 0) return;
 
@@ -122,6 +123,7 @@ namespace ImageViewer.ViewModels
             double scaleH = _originBorderHeight / bmp.PixelHeight;
 
             double initScale = Math.Min(scaleW, scaleH);
+            initScale = Math.Min(initScale, 1.0);
 
             value.InitScale = initScale;
             value.Matrix = new Matrix(initScale, 0, 0, initScale, 0, 0);
@@ -286,6 +288,7 @@ namespace ImageViewer.ViewModels
                 var bmp = await PrepareSamplerAsync(origin);
                 if (bmp is not null && SelectedImage is ImageItem img) img.SamplingBitmap = bmp;
             }
+            OnPropertyChanged(nameof(ZoomText));
         }
 
 
@@ -444,8 +447,8 @@ namespace ImageViewer.ViewModels
             {
                 _ = LoadSamplerAsync(value, src);
             }
-            ComputeInitialScale(value);
             ImageChangedBorderChange();
+            OnPropertyChanged(nameof(ZoomText));
         }
 
         public System.Windows.Shapes.Path BuildArrow(Point from, Point to, Brush stroke, double thickness)

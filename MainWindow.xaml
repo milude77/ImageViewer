@@ -69,6 +69,7 @@
                         x:Name="ShapeCanvas"
                         Background="Transparent"
                         MouseLeftButtonDown="ShapeCanvas_MouseLeftButtonDown"
+                        ClipToBounds="True"
                         MouseMove="ShapeCanvas_MouseMove"
                         MouseLeftButtonUp="ShapeCanvas_MouseLeftButtonUp"
                         IsHitTestVisible="False">
