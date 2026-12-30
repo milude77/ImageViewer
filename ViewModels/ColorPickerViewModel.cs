@@ -96,7 +96,7 @@ namespace ImageViewer.ViewModels
 
 
 
-        private void SyncToRgb()
+        public void SyncToRgb()
         {
             if (_syncing) return;
             _syncing = true;
@@ -109,7 +109,7 @@ namespace ImageViewer.ViewModels
             _syncing = false;
         }
 
-        private void SyncToHsv()
+        public void SyncToHsv()
         {
             if (_syncing) return;
             _syncing = true;

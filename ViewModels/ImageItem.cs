@@ -23,5 +23,8 @@ namespace ImageViewer.ViewModels
         [ObservableProperty] private double imageViewWidth;
         [ObservableProperty] private double imageViewHeight;
         [ObservableProperty] private double initScale;
+
+        // 马赛克位图
+        [ObservableProperty] private WriteableBitmap? mosaicBitmap;
     }
 }

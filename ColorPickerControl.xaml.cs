@@ -28,7 +28,9 @@ namespace ImageViewer
                 typeof(ColorPickerControl),
                 new FrameworkPropertyMetadata(
                     Colors.Red,
-                    FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+                    FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+                    OnSelectedColorChanged
+                 ) );
 
         public static readonly DependencyProperty BrushSizeProperty =
             DependencyProperty.Register(
@@ -44,6 +46,34 @@ namespace ImageViewer
             get => (Color)GetValue(SelectedColorProperty);
             set => SetValue(SelectedColorProperty, value);
         }
+        //监听吸管取色传来的颜色变化回调
+        private bool _syncing;   // 防重入
+
+        private static void OnSelectedColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = (ColorPickerControl)d;
+            if (control._syncing) return;   // 防死循环（内部触发时跳过）
+
+            control._syncing = true;
+            try
+            {
+                control.SyncIndicatorsToColor((Color)e.NewValue);
+            }
+            finally
+            {
+                control._syncing = false;
+            }
+        }
+
+        private void SyncIndicatorsToColor(Color color)
+        {
+            _viewModel.Red = color.R;
+            _viewModel.Green = color.G;
+            _viewModel.Blue = color.B;
+            _viewModel.SyncToHsv();
+        }
+
+
 
         public double BrushSize
         {

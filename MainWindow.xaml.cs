@@ -264,6 +264,10 @@ namespace ImageViewer
                     break;
                 //吸管
                 case DrawMode.Eyedropper:
+                    _currentShape = DrawMode.Eyedropper;
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
+                    ShapeCanvas.Visibility = Visibility.Visible;
                     break;
 
             }
@@ -292,10 +296,14 @@ namespace ImageViewer
         private Point _shape_start_point;
         private Shape? _rectangle;
         private bool _isDrawing;
-
-        // 涂抹马赛克：记录本次涂抹产生的所有格子，用于整体撤销
-        private List<Shape>? _mosaicCells;
         private Point _lastMosaicPoint;
+
+        // 马赛克拖框打码的预览矩形
+        private Rectangle? _mosaicPreview;
+
+        // 撤销/重做栈
+        private readonly Stack<(Action undo, Action redo)> _undoStack = new();
+        private readonly Stack<(Action undo, Action redo)> _redoStack = new();
 
         private void DrawingShape<T>() where T : Shape, new()
         {
@@ -317,14 +325,39 @@ namespace ImageViewer
             _shape_start_point = e.GetPosition(ShapeCanvas);
             ShapeCanvas.CaptureMouse();
 
-            // 涂抹马赛克：开始一次涂抹
+            // 马赛克拖框打码：按下时创建预览矩形（和框选一致）
             if (_currentShape == DrawMode.Mosaic)
             {
-                _mosaicCells = new List<Shape>();
-                _lastMosaicPoint = _shape_start_point;
-                PaintMosaicCell(_shape_start_point);
+                _mosaicPreview = new Rectangle
+                {
+                    Stroke = new SolidColorBrush(Colors.Black),
+                    StrokeThickness = 1,
+                    StrokeDashArray = new DoubleCollection { 4, 2 },
+                    Fill = Brushes.Transparent
+                };
+                Canvas.SetLeft(_mosaicPreview, _shape_start_point.X);
+                Canvas.SetTop(_mosaicPreview, _shape_start_point.Y);
+                _mosaicPreview.Width = 0;
+                _mosaicPreview.Height = 0;
+                ShapeCanvas.Children.Add(_mosaicPreview);
                 e.Handled = true;
                 return;
+            }
+
+            //吸管取色
+            if(_currentShape == DrawMode.Eyedropper)
+            { 
+               
+                if (_viewModel.SelectedImage is null || _viewModel.SelectedImage.OriginalSource is null || _viewModel.SelectedImage.OriginalSource is not BitmapSource bitmap) return;
+
+                var matrix = _viewModel.SelectedImage.Matrix;
+                Point p = e.GetPosition(ImageView);
+                int px = (int)p.X;
+                int py = (int)p.Y;
+                Color curPixel = Colors.Black;
+                if (_viewModel.TryGetPixelInfo(px, py, out Color c)) curPixel = c;
+                _viewModel.BrushColor = curPixel;
+
             }
 
             switch (_currentShape) 
@@ -354,11 +387,16 @@ namespace ImageViewer
             Point cur = e.GetPosition(ShapeCanvas);
             if (!_isDrawing) return;
 
-            // 涂抹马赛克：沿路径补格子
+            // 马赛克拖框：更新预览矩形
             if (_currentShape == DrawMode.Mosaic)
             {
-                PaintMosaicLine(_lastMosaicPoint, cur);
-                _lastMosaicPoint = cur;
+                if (_mosaicPreview is null) return;
+                double x = Math.Min(cur.X, _shape_start_point.X);
+                double y = Math.Min(cur.Y, _shape_start_point.Y);
+                Canvas.SetLeft(_mosaicPreview, x);
+                Canvas.SetTop(_mosaicPreview, y);
+                _mosaicPreview.Width = Math.Abs(cur.X - _shape_start_point.X);
+                _mosaicPreview.Height = Math.Abs(cur.Y - _shape_start_point.Y);
                 e.Handled = true;
                 return;
             }
@@ -392,16 +430,16 @@ namespace ImageViewer
 
             if(_currentShape == DrawMode.Mosaic)
             {
-                // 把本次涂抹的所有格子作为一个整体撤销单元
-                var cells = _mosaicCells;
-                if (cells is { Count: > 0 })
+                var preview = _mosaicPreview;
+                if (preview is not null && preview.Width > 0 && preview.Height > 0)
                 {
-                    _undoOptions.Push(() => { foreach (var r in cells) ShapeCanvas.Children.Remove(r); });
-                    _options.Push(cells);
-                    _redoOptions.Clear();
-                    CommandManager.InvalidateRequerySuggested();
+                    double left = Canvas.GetLeft(preview);
+                    double top = Canvas.GetTop(preview);
+                    ApplyMosaicRegion(new Rect(left, top, preview.Width, preview.Height));
+                    ShapeCanvas.Children.Remove(preview);
                 }
-                _mosaicCells = null;
+                _mosaicPreview = null;
+                _lastMosaicPoint = default;
                 _isDrawing = false;
                 e.Handled = true;
                 return;
@@ -410,15 +448,15 @@ namespace ImageViewer
             var shape = _rectangle;
             if (shape is not null)
             {
-                _undoOptions.Push(() => { 
-                    ShapeCanvas.Children.Remove(shape);
+                _undoStack.Push((
+                    undo: () => ShapeCanvas.Children.Remove(shape),
+                    redo: () => ShapeCanvas.Children.Add(shape)));
+                _redoStack.Clear();
 
-                });
-
-                _options.Push(new List<Shape> { shape });
-
-                _redoOptions.Clear();
-                CommandManager.InvalidateRequerySuggested();
+                _isDrawing = false;
+                _rectangle = null;
+                e.Handled = true;
+                return;
             }
 
             _isDrawing = false;
@@ -426,91 +464,147 @@ namespace ImageViewer
             e.Handled = true;
         }
 
-        private readonly Stack<Action> _undoOptions = new();
-        private readonly Stack<List<Shape>> _options = new();
-        private readonly Stack<Action> _redoOptions = new();
-
-
         //撤销
         private void Undo_Option(object sender, ExecutedRoutedEventArgs  e)
         {
-            if (_undoOptions.Count > 0 && _options.Count > 0)
-            {
-                var shapes = _options.Pop();
-                _undoOptions.Pop().Invoke();
+            if (_undoStack.Count == 0) return;
 
-                _redoOptions.Push(() =>
-                {
-                    _options.Push(shapes);
-                    foreach (var s in shapes) ShapeCanvas.Children.Add(s);
-                });
-            }
+            var (undo, redo) = _undoStack.Pop();
+            undo();
+            _redoStack.Push((undo, redo));
+            CommandManager.InvalidateRequerySuggested();
         }
 
         private void Undo_CanOption(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = _undoOptions.Count > 0 && _options.Count > 0;
+            e.CanExecute = _undoStack.Count > 0;
         }
 
         //重做
         private void Redo_Option(object sender, ExecutedRoutedEventArgs e)
         {
-            if (_redoOptions.Count > 0)
-            {
-                _redoOptions.Pop().Invoke();
-                var shapes = _options.Peek();
-                _undoOptions.Push(() => { foreach (var s in shapes) ShapeCanvas.Children.Remove(s); });
-            }
+            if (_redoStack.Count == 0) return;
+
+            var (undo, redo) = _redoStack.Pop();
+            redo();
+            _undoStack.Push((undo, redo));
+            CommandManager.InvalidateRequerySuggested();
         }
 
         private void Redo_CanOption(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = _redoOptions.Count > 0;
+            e.CanExecute = _redoStack.Count > 0;
         }
 
         private const int MosaicCellSize = 12;
 
-        //涂抹马赛克：在 p 位置铺一个格子（颜色取该点像素色）
-        private void PaintMosaicCell(Point p)
+        private WriteableBitmap? EnsureMosaicBitmap()
         {
             var image = _viewModel.SelectedImage;
-            if (image?.SamplingBitmap is not BitmapSource bmp) return;
+            if (image is null) return null;
 
-            // 对齐到格子网格，保证涂抹时格子整齐
+            if (image.MosaicBitmap is null)
+            {
+                if (image.OriginalSource is not BitmapSource src) return null;
+                // 可写位图，初始全透明
+                var wb = new WriteableBitmap(src.PixelWidth, src.PixelHeight, 96, 96, PixelFormats.Bgra32, null);
+                image.MosaicBitmap = wb;
+            }
+            return image.MosaicBitmap;
+        }
+
+        // 保存当前马赛克位图的像素快照
+        private byte[]? CaptureMosaicSnapshot()
+        {
+            var wb = EnsureMosaicBitmap();
+            if (wb is null) return null;
+
+            int stride = wb.PixelWidth * 4;
+            var snapshot = new byte[stride * wb.PixelHeight];
+            wb.CopyPixels(snapshot, stride, 0);
+            return snapshot;
+        }
+
+        // 把像素快照写回马赛克位图
+        private void RestoreMosaicSnapshot(byte[] snapshot)
+        {
+            var wb = EnsureMosaicBitmap();
+            if (wb is null) return;
+            int stride = wb.PixelWidth * 4;
+            wb.WritePixels(new Int32Rect(0, 0, wb.PixelWidth, wb.PixelHeight), snapshot, stride, 0);
+        }
+
+        // 涂抹马赛克
+        private void PaintMosaicCell(Point p)
+        {
+            var wb = EnsureMosaicBitmap();
+            if (wb is null) return;
+
             int cell = MosaicCellSize;
             int gx = (int)(p.X / cell) * cell;
             int gy = (int)(p.Y / cell) * cell;
-            if (gx < 0 || gy < 0 || gx >= bmp.PixelWidth || gy >= bmp.PixelHeight) return;
+            if (gx < 0 || gy < 0 || gx >= wb.PixelWidth || gy >= wb.PixelHeight) return;
 
+            // 取该格的代表色
             Color c = Colors.Black;
             if (_viewModel.TryGetPixelInfo(gx, gy, out Color picked)) c = picked;
 
-            var rect = new Rectangle
+            int w = Math.Min(cell, wb.PixelWidth - gx);
+            int h = Math.Min(cell, wb.PixelHeight - gy);
+
+            // 将该格子区域填充为纯色（BGRA 顺序）
+            int stride = wb.PixelWidth * 4;
+            var row = new byte[w * 4];
+            for (int i = 0; i < w; i++)
             {
-                Fill = new SolidColorBrush(c),
-                Width = Math.Min(cell, bmp.PixelWidth - gx),
-                Height = Math.Min(cell, bmp.PixelHeight - gy)
-            };
-            Canvas.SetLeft(rect, gx);
-            Canvas.SetTop(rect, gy);
-            ShapeCanvas.Children.Add(rect);
-            _mosaicCells?.Add(rect);
+                row[i * 4 + 0] = c.B;
+                row[i * 4 + 1] = c.G;
+                row[i * 4 + 2] = c.R;
+                row[i * 4 + 3] = c.A;
+            }
+
+            for (int y = 0; y < h; y++)
+            {
+                var rect = new Int32Rect(gx, gy + y, w, 1);
+                wb.WritePixels(rect, row, w * 4, 0);
+            }
         }
 
-        //从上一笔位置到当前位置插值补格子，保证涂抹路径连续
-        private void PaintMosaicLine(Point from, Point to)
+        // 把rect覆盖的格子写进马赛克位图
+        private void ApplyMosaicRegion(Rect region)
         {
-            double dist = (to - from).Length;
-            if (dist <= 0) { PaintMosaicCell(to); return; }
+            var wb = EnsureMosaicBitmap();
+            if (wb is null) return;
+
+            // 保存打码前的快照，构造撤销/重做动作（统一栈）
+            var before = CaptureMosaicSnapshot();
+            if (before is null) return;
 
             int cell = MosaicCellSize;
-            int steps = (int)(dist / (cell * 0.5)) + 1; // 每半格采样一次，避免漏格
-            for (int i = 0; i <= steps; i++)
+            int startGx = (int)(region.X / cell) * cell;
+            int startGy = (int)(region.Y / cell) * cell;
+            int endX = (int)((region.X + region.Width) / cell) * cell;
+            int endY = (int)((region.Y + region.Height) / cell) * cell;
+
+            // 遍历框覆盖的所有格子
+            for (int gy = startGy; gy <= endY; gy += cell)
             {
-                double t = (double)i / steps;
-                Point p = new(from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t);
-                PaintMosaicCell(p);
+                for (int gx = startGx; gx <= endX; gx += cell)
+                {
+                    PaintMosaicCell(new Point(gx, gy));
+                }
             }
+
+            // 打码后的快照
+            var after = CaptureMosaicSnapshot();
+            if (after is null) return;
+
+            // 撤销：恢复打码前；重做：恢复打码后（成对压入）
+            _undoStack.Push((
+                undo: () => RestoreMosaicSnapshot(before),
+                redo: () => RestoreMosaicSnapshot(after)));
+            _redoStack.Clear();
+            CommandManager.InvalidateRequerySuggested();
         }
 
         //捕获ImageBorderSize变化
