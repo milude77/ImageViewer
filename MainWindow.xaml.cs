@@ -55,16 +55,45 @@ namespace ImageViewer
             DrawCanvas.StrokeCollected += DrawCanvas_StrokeCollected;
             DrawCanvas.StrokeErasing += DrawCanvas_StrokeErasing;
 
+            // 切图时切换画布内容
+            _viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.SelectedImage))
+                {
+                    RestoreEditState();
+                }
+            };
+
+        }
+
+        // 切图时重建 ShapeCanvas 形状
+        private void RestoreEditState()
+        {
+            var item = _viewModel.SelectedImage;
+
+            // 笔迹：整体切换引用
+            DrawCanvas.Strokes = item?.Strokes ?? new StrokeCollection();
+
+            // 形状：清空并重建
+            ShapeCanvas.Children.Clear();
+            if (item?.Shapes is not null)
+            {
+                foreach (var shape in item.Shapes)
+                {
+                    ShapeCanvas.Children.Add(shape);
+                }
+            }
         }
 
         // 笔迹压入撤销栈
         private void DrawCanvas_StrokeCollected(object sender, InkCanvasStrokeCollectedEventArgs e)
         {
             var stroke = e.Stroke;
-            _undoStack.Push((
-                undo: () => DrawCanvas.Strokes.Remove(stroke),
-                redo: () => DrawCanvas.Strokes.Add(stroke)));
-            _redoStack.Clear();
+            var item = _viewModel.SelectedImage;
+            UndoStack.Push((
+                undo: () => item?.Strokes.Remove(stroke),
+                redo: () => item?.Strokes.Add(stroke)));
+            RedoStack.Clear();
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -74,10 +103,11 @@ namespace ImageViewer
             var erased = e.Stroke;
             if (erased is null) return;
 
-            _undoStack.Push((
-                undo: () => DrawCanvas.Strokes.Add(erased),
-                redo: () => DrawCanvas.Strokes.Remove(erased)));
-            _redoStack.Clear();
+            var item = _viewModel.SelectedImage;
+            UndoStack.Push((
+                undo: () => item?.Strokes.Add(erased),
+                redo: () => item?.Strokes.Remove(erased)));
+            RedoStack.Clear();
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -329,9 +359,11 @@ namespace ImageViewer
         // 马赛克拖框打码的预览矩形
         private Rectangle? _mosaicPreview;
 
-        // 撤销/重做栈
-        private readonly Stack<(Action undo, Action redo)> _undoStack = new();
-        private readonly Stack<(Action undo, Action redo)> _redoStack = new();
+        // SelectedImage 独立的撤销/重做栈
+        private Stack<(Action undo, Action redo)> UndoStack => _viewModel.SelectedImage?.UndoStack ?? _emptyUndo;
+        private Stack<(Action undo, Action redo)> RedoStack => _viewModel.SelectedImage?.RedoStack ?? _emptyRedo;
+        private readonly Stack<(Action undo, Action redo)> _emptyUndo = new();
+        private readonly Stack<(Action undo, Action redo)> _emptyRedo = new();
 
         private void DrawingShape<T>() where T : Shape, new()
         {
@@ -476,10 +508,14 @@ namespace ImageViewer
             var shape = _rectangle;
             if (shape is not null)
             {
-                _undoStack.Push((
-                    undo: () => ShapeCanvas.Children.Remove(shape),
-                    redo: () => ShapeCanvas.Children.Add(shape)));
-                _redoStack.Clear();
+                // 供切图时重建形状画布
+                var item = _viewModel.SelectedImage;
+                item?.Shapes.Add(shape);
+
+                UndoStack.Push((
+                    undo: () => { ShapeCanvas.Children.Remove(shape); item?.Shapes.Remove(shape); },
+                    redo: () => { ShapeCanvas.Children.Add(shape); item?.Shapes.Add(shape); }));
+                RedoStack.Clear();
 
                 _isDrawing = false;
                 _rectangle = null;
@@ -495,33 +531,33 @@ namespace ImageViewer
         //撤销
         private void Undo_Option(object sender, ExecutedRoutedEventArgs  e)
         {
-            if (_undoStack.Count == 0) return;
+            if (UndoStack.Count == 0) return;
 
-            var (undo, redo) = _undoStack.Pop();
+            var (undo, redo) = UndoStack.Pop();
             undo();
-            _redoStack.Push((undo, redo));
+            RedoStack.Push((undo, redo));
             CommandManager.InvalidateRequerySuggested();
         }
 
         private void Undo_CanOption(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = _undoStack.Count > 0;
+            e.CanExecute = UndoStack.Count > 0;
         }
 
         //重做
         private void Redo_Option(object sender, ExecutedRoutedEventArgs e)
         {
-            if (_redoStack.Count == 0) return;
+            if (RedoStack.Count == 0) return;
 
-            var (undo, redo) = _redoStack.Pop();
+            var (undo, redo) = RedoStack.Pop();
             redo();
-            _undoStack.Push((undo, redo));
+            UndoStack.Push((undo, redo));
             CommandManager.InvalidateRequerySuggested();
         }
 
         private void Redo_CanOption(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = _redoStack.Count > 0;
+            e.CanExecute = RedoStack.Count > 0;
         }
 
         private const int MosaicCellSize = 12;
@@ -628,10 +664,10 @@ namespace ImageViewer
             if (after is null) return;
 
             // 撤销和重做均为恢复快照
-            _undoStack.Push((
+            UndoStack.Push((
                 undo: () => RestoreMosaicSnapshot(before),
                 redo: () => RestoreMosaicSnapshot(after)));
-            _redoStack.Clear();
+            RedoStack.Clear();
             CommandManager.InvalidateRequerySuggested();
         }
 

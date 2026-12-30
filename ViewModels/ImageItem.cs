@@ -2,8 +2,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Windows.Ink;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 
 namespace ImageViewer.ViewModels
 {
@@ -26,5 +28,13 @@ namespace ImageViewer.ViewModels
 
         // 马赛克位图
         [ObservableProperty] private WriteableBitmap? mosaicBitmap;
+
+        // 每张图独立的撤销/重做栈
+        public Stack<(Action undo, Action redo)> UndoStack { get; } = new();
+        public Stack<(Action undo, Action redo)> RedoStack { get; } = new();
+
+        // 每张图独立的笔迹和形状内容
+        public StrokeCollection Strokes { get; } = new();
+        public List<Shape> Shapes { get; } = new();
     }
 }
