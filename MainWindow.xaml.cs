@@ -20,7 +20,7 @@ namespace ImageViewer
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
-    public enum DrawMode { Brush, Erase, SquareOutline, CircleOutline, Arrow, Mosaic, Eyedropper };
+    public enum DrawMode { Brush, Erase, SquareOutline, CircleOutline, Arrow, Mosaic, Eyedropper, HandTool };
     public partial class MainWindow : Window
     {
 
@@ -329,6 +329,13 @@ namespace ImageViewer
                     ShapeCanvas.IsHitTestVisible = true;
                     ShapeCanvas.Visibility = Visibility.Visible;
                     break;
+                //手型工具
+                case DrawMode.HandTool:
+                    _currentShape = DrawMode.HandTool;
+                    DrawCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = false;
+                    ImageView.Cursor = Cursors.Hand;
+                    break;
 
             }
         }
@@ -422,6 +429,15 @@ namespace ImageViewer
 
             }
 
+            //手型工具
+            if(_currentShape == DrawMode.HandTool)
+            {
+                _isDragging = true;
+                ImageView.Cursor = Cursors.ScrollAll;
+                e.Handled = true;
+                return;
+            }
+
             switch (_currentShape) 
             {
                 case DrawMode.SquareOutline:
@@ -505,6 +521,12 @@ namespace ImageViewer
                 _isDrawing = false;
                 e.Handled = true;
                 return;
+            }
+
+            if (_currentShape == DrawMode.HandTool)
+            {
+                ImageView.Cursor = Cursors.Hand;
+                _isDragging = true;
             }
 
             var shape = _rectangle;

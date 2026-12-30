@@ -199,6 +199,9 @@
                     <ToggleButton Tag="{x:Static local:DrawMode.Eyedropper}" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
                         <iconPacks:PackIconMaterial Kind="Eyedropper "/>
                     </ToggleButton>
+                    <ToggleButton Tag="{x:Static local:DrawMode.HandTool}" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}">
+                        <iconPacks:PackIconMaterial Kind="HandBackRight"/>
+                    </ToggleButton>
 
                     <Button Content="电子木鱼" Command="{Binding AddCommand}"/>
                     <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
