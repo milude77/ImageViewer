@@ -47,7 +47,7 @@
                  MouseLeftButtonUp="ImageBorder_MouseLeftButtonUp"
                 >
             <Grid x:Name="ImageView" Width="{Binding SelectedImage.ImageViewWidth}" Height="{Binding SelectedImage.ImageViewHeight}">
-                <Image  Source="{Binding SelectedImage.DisplaySource}"  RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
+                <Image Source="{Binding SelectedImage.DisplaySource}"  RenderTransformOrigin="0,0" MouseLeave="Clear_RGBInfo">
 
                 </Image>
                 <!-- 马赛克层 -->

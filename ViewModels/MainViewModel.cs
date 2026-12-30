@@ -148,12 +148,12 @@ namespace ImageViewer.ViewModels
         private async Task SaveImage()
         {
             if (SelectedImage is null) return;
-            if (string.IsNullOrEmpty(SelectedImage.FilePath))
-            {
-                await SaveAs();
-                return;
-            }
-            await WriteAsync(SelectedImage.FilePath);
+            if (string.IsNullOrEmpty(SelectedImage.FilePath)) { await SaveAs(); return; }
+
+            var composite = CompositeProvider?.Invoke();
+            if (composite is null) { FileName = "无可保存图片"; return; }
+            await WriteAsync(SelectedImage.FilePath, composite);
+            
         }
 
         //图片另存为
@@ -161,27 +161,18 @@ namespace ImageViewer.ViewModels
         private async Task SaveAs()
         {
             string? suggested = string.IsNullOrEmpty(SelectedImage?.FilePath) ? null : Path.GetFileName(SelectedImage?.FilePath);
-
-            string? path = _filePicker.PickSaveFile(
-                fileTypeFilter,
-                suggested
-            );
-
+            string? path = _filePicker.PickSaveFile(fileTypeFilter, suggested);
             if (path is null) return;
-            if (await WriteAsync(path))
-            {
-                FileName = Path.GetFileName(path);
-            }
+
+            var composite = CompositeProvider?.Invoke();
+            if (composite is null) { FileName = "无可保存图片"; return; }
+            if (await WriteAsync(path, composite)) { FileName = Path.GetFileName(path); }
         }
 
         //异步写入图片到指定路径
-        private async Task<bool> WriteAsync(string path)
+        private async Task<bool> WriteAsync(string path, BitmapSource? composite)
         {
-            if (SelectedImage is null || SelectedImage.DisplaySource is not BitmapSource bitmap)
-            {
-                FileName = "无可保存图片";
-                return false;
-            }
+            if (composite is null) { FileName = "无可保存图片"; return false; }
             try
             {
                 await Task.Run(() =>
@@ -189,7 +180,7 @@ namespace ImageViewer.ViewModels
                     try
                     {
                         BitmapEncoder encoder = CreateEncoder(path);
-                        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                        encoder.Frames.Add(BitmapFrame.Create(composite));
                         using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
                         encoder.Save(stream);
                     }
@@ -536,6 +527,8 @@ namespace ImageViewer.ViewModels
             CurrendBorderWidth = Math.Max(_originBorderWidth, SelectedImage?.ImageViewWidth ?? 0);
             CurrendBorderHeight = Math.Max(_originBorderHeight, SelectedImage?.ImageViewHeight ?? 0);
         }
+
+        public Func<BitmapSource?>? CompositeProvider { get; set; }
 
         /*   public int Count
             {

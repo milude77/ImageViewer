@@ -51,6 +51,8 @@ namespace ImageViewer
                 _viewModel.BorderSizeChange(e.NewSize.Width - ImageTool.ActualWidth - ColorPaletee.ActualWidth - 50, e.NewSize.Height - InfoLab.ActualHeight - MartixOptions.ActualHeight - 50);
             };
 
+            _viewModel.CompositeProvider = RenderComposite;
+
             // 画笔/橡皮擦的笔迹进入撤销栈
             DrawCanvas.StrokeCollected += DrawCanvas_StrokeCollected;
             DrawCanvas.StrokeErasing += DrawCanvas_StrokeErasing;
@@ -678,6 +680,57 @@ namespace ImageViewer
             double borderNewHeight = e.NewSize.Height;
 
             _viewModel.BorderSizeChange(borderNewWidth, borderNewHeight);
+        }
+
+        //将编辑图层烘焙进原图
+        private BitmapSource? RenderComposite()
+        {
+            var img = _viewModel.SelectedImage;
+            if (img?.OriginalSource is not BitmapSource bmp) return null;
+
+            int w = bmp.PixelWidth;
+            int h = bmp.PixelHeight;
+
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                // 原图
+                dc.DrawImage(img.DisplaySource, new Rect(0, 0, w, h));
+
+                // 马赛克层
+                if (img.MosaicBitmap is WriteableBitmap mosaic)
+                    dc.DrawImage(mosaic, new Rect(0, 0, mosaic.PixelWidth, mosaic.PixelHeight));
+
+                // 笔迹
+                foreach (var stroke in img.Strokes)
+                    stroke.Draw(dc);
+
+                // 形状
+                foreach (var shape in img.Shapes)
+                {
+                    var pen = new Pen(shape.Stroke, shape.StrokeThickness);
+                    if (shape is Rectangle r)
+                    {
+                        dc.DrawRectangle((Brush)r.Fill, pen,
+                            new Rect(Canvas.GetLeft(r), Canvas.GetTop(r), r.Width, r.Height));
+                    }
+                    else if (shape is Ellipse e)
+                    {
+                        dc.DrawEllipse((Brush)e.Fill, pen,
+                            new Point(Canvas.GetLeft(e) + e.Width / 2, Canvas.GetTop(e) + e.Height / 2),
+                            e.Width / 2, e.Height / 2);
+                    }
+                    else if (shape is Path p)
+                    {
+                        dc.DrawGeometry((Brush)p.Fill, pen, p.Data);
+                    }
+                }
+            }
+
+            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(visual);
+            rtb.Freeze();
+            return rtb;
         }
     }
 }
