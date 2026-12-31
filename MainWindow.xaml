@@ -216,7 +216,17 @@
                     BorderBrush="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
                     BorderThickness="0,0,1,0">
                 <StackPanel Margin="12,16" VerticalAlignment="Top">
-                    <TextBlock Text="编辑工具" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <Grid HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource MatrixToolButtonStyle}" VerticalAlignment="Center" HorizontalAlignment="Left" Grid.Column="0" Click="ExitEditMode">
+                            <iconPacks:PackIconMaterial Kind="ChevronLeft"/>
+                        </Button>
+                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Grid.Column="1" Text="编辑工具" FontWeight="SemiBold"/>
+                    </Grid>
+
 
                     <ToggleButton  Tag="{x:Static local:DrawMode.Brush}" Margin="0,4" Click="Mode_ButtonClick" Style="{StaticResource ToolToggleStyle}" >
                         <iconPacks:PackIconMaterial Kind="PencilOutline" />
@@ -248,11 +258,8 @@
                         <Run Text="已敲木鱼:"/><Run Text="{Binding Count, Mode=OneWay}"/>
                     </TextBlock>
 
-
-
                     <Separator Margin="0,12"/>
 
-                    <Button Content="完成" Click="ExitEditMode" />
                 </StackPanel>
             </Border>
         </Grid>
