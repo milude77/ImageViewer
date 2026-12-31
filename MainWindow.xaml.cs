@@ -279,6 +279,7 @@ namespace ImageViewer
             var color = _viewModel.BrushColor;
             SetBrush(color, 3);
             _viewModel.IsEditing = true;
+            ImageView.Cursor = Cursors.Arrow;
             switch (mode)
             {
                 //进入画笔模式
@@ -333,7 +334,8 @@ namespace ImageViewer
                 case DrawMode.HandTool:
                     _currentShape = DrawMode.HandTool;
                     DrawCanvas.IsHitTestVisible = false;
-                    ShapeCanvas.IsHitTestVisible = false;
+                    ShapeCanvas.IsHitTestVisible = true;
+                    ShapeCanvas.Visibility = Visibility.Visible;
                     ImageView.Cursor = Cursors.Hand;
                     break;
 
@@ -364,6 +366,8 @@ namespace ImageViewer
         private Shape? _rectangle;
         private bool _isDrawing;
         private Point _lastMosaicPoint;
+
+        private bool _handToolMove;
 
         // 马赛克拖框打码的预览矩形
         private Rectangle? _mosaicPreview;
@@ -432,10 +436,8 @@ namespace ImageViewer
             //手型工具
             if(_currentShape == DrawMode.HandTool)
             {
-                _isDragging = true;
-                ImageView.Cursor = Cursors.ScrollAll;
-                e.Handled = true;
-                return;
+                _handToolMove = true;
+                _shape_start_point = e.GetPosition(ImageBorder);
             }
 
             switch (_currentShape) 
@@ -475,6 +477,16 @@ namespace ImageViewer
                 Canvas.SetTop(_mosaicPreview, y);
                 _mosaicPreview.Width = Math.Abs(cur.X - _shape_start_point.X);
                 _mosaicPreview.Height = Math.Abs(cur.Y - _shape_start_point.Y);
+                e.Handled = true;
+                return;
+            }
+            //手型工具拖拽图片
+            if(_currentShape == DrawMode.HandTool && _handToolMove)
+            {
+                Point currentMousePosition = e.GetPosition(ImageBorder);
+                Vector delta = currentMousePosition - _shape_start_point;
+                _viewModel.Translate(delta.X, delta.Y);
+                _shape_start_point = currentMousePosition;
                 e.Handled = true;
                 return;
             }
@@ -525,8 +537,7 @@ namespace ImageViewer
 
             if (_currentShape == DrawMode.HandTool)
             {
-                ImageView.Cursor = Cursors.Hand;
-                _isDragging = true;
+                _handToolMove = false;
             }
 
             var shape = _rectangle;
