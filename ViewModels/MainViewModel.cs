@@ -442,12 +442,6 @@ namespace ImageViewer.ViewModels
 
 
         public event Action? ExitRequested;
-        [RelayCommand]
-        private async Task OnExitClick()
-        {
-            ExitRequested?.Invoke();
-        }
-
         private ImageItem? Current => SelectedImage;
 
         //这是一块写[ObservableObject]和[NotifyPropertyChangedFor]的区域

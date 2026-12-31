@@ -285,6 +285,11 @@ namespace ImageViewer
             AnimateColumn(EditColumn, 0, EditToolDrawWidth);
         }
 
+        private void ExitMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            Application.Current.Shutdown();
+        }
+
         private void ExitEditMode(object sender, RoutedEventArgs e)
         {
             _viewModel.IsEditing = false;
