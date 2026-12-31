@@ -26,6 +26,13 @@ ImageViewer 是一个基于 **C# / WPF + MVVM** 的桌面图片查看器与轻�
 
 > 这既是一个实用的小工具，也是一份学习 WPF 绑定、依赖属性、MVVM 模式与像素级图像处理的实践工程。
 
+## 📷 界面预览
+
+<p align="center">
+  <img src="img/img1.png" width="480" alt="编辑界面" />
+  <img src="img/img2.png" width="480" alt="初始界面" />
+</p>
+
 ## ✨ 功能特性
 
 ### 🖼️ 图片浏览与管理
