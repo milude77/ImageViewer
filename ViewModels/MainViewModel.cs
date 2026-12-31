@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Input;
@@ -53,6 +54,15 @@ namespace ImageViewer.ViewModels
             {
                 foreach(var file in files)
                 {
+                    // 阻止重复打开同一文件）
+                    if (Images.Any(i => string.Equals(
+                            Path.GetFullPath(i.FilePath),
+                            Path.GetFullPath(file),
+                            StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
                     var item = await LoadImageAsync(file);
                     if (item is not null)
                     {
