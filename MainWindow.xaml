@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ImageViewer"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
-        Title="ImageViewer" Height="600" Width="1000">
+        Title="ImageViewer" Height="600" Width="1100">
     
     <Grid>
         <Grid.RowDefinitions>
@@ -29,14 +29,54 @@
             </MenuItem>
         </Menu>
         <StackPanel x:Name="MartixOptions" Grid.Row="0" Grid.Column="1" Height="25"  HorizontalAlignment="Center" Orientation="Horizontal">
-            <Button Margin="4,0" Command="Undo">撤销</Button>
-            <Button Margin="4,0" Command="Redo">重做</Button>
-            <Button Margin="4,0" Click="RotateLeftButton_Click">顺时针旋转</Button>
-            <Button Margin="4,0" Click="RotateRightButton_Click">逆时针旋转</Button>
-            <Button Margin="4,0" Click="FlipHorizontalButton_Click">水平翻转</Button>
-            <Button Margin="4,0" Click="FlipVerticalButton_Click">垂直翻转</Button>
-            <Button Margin="4,0" Command="{Binding ToggleGrayCommand}">彩色/灰色</Button>
-            <Button Margin="4,0" Click="ResetButton_Click">重置</Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Command="Undo">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="Undo" Width="14" Height="14" VerticalAlignment="Center" />
+                    <TextBlock Text="撤销" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Command="Redo">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="Redo" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="重做" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Click="RotateLeftButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="RotateLeft" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="顺时针旋转" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Click="RotateRightButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="RotateRight" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="逆时针旋转" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Click="FlipHorizontalButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="FlipHorizontal" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="水平翻转" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Click="FlipVerticalButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="FlipVertical" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="垂直翻转" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Command="{Binding ToggleGrayCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="InvertColors" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="彩色/灰色" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Margin="4,0" Style="{StaticResource MatrixToolButtonStyle}" Click="ResetButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="Refresh" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="重置" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
         </StackPanel>
         <Border  x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" 
                  Width="{Binding CurrendBorderWidth}" Height="{Binding CurrendBorderHeight}"
