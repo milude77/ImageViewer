@@ -166,9 +166,6 @@
                         <Style TargetType="Rectangle">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsSamplingReady}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
                                 <DataTrigger Binding="{Binding IsMouseInImageView}" Value="True">
                                     <Setter Property="Visibility" Value="Visible"/>
                                 </DataTrigger>
@@ -178,18 +175,6 @@
                 </Rectangle>
                 <TextBlock Grid.Column="1" Text="{Binding PixelInfo}"/>
             </Grid>
-            <TextBlock Grid.Column="1" Text="取色器加载中…" Foreground="Gray" VerticalAlignment="Center" Margin="4,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsSamplingBusy}" Value="True">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
             <TextBlock Grid.Column="2" Text="{Binding PixelGrayInfo}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
         </Grid>
         <Grid Grid.Column="0" Grid.Row="1" Grid.RowSpan="2" x:Name="ImageTool">
@@ -263,13 +248,13 @@
                         <iconPacks:PackIconMaterial Kind="HandBackRight"/>
                     </ToggleButton>
 
-                    <Button Content="电子木鱼" Command="{Binding AddCommand}"/>
+                    
+
+                    <Separator Margin="0,12"/>
+                    <ToggleButton Content="电子木鱼" Style="{StaticResource ToolToggleStyle}" Command="{Binding AddCommand}"/>
                     <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center">
                         <Run Text="已敲木鱼:"/><Run Text="{Binding Count, Mode=OneWay}"/>
                     </TextBlock>
-
-                    <Separator Margin="0,12"/>
-
                 </StackPanel>
             </Border>
         </Grid>

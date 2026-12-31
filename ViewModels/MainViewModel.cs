@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Input;
@@ -284,11 +285,7 @@ namespace ImageViewer.ViewModels
             SelectedImage.Matrix = new Matrix(SelectedImage.InitScale, 0, 0, SelectedImage.InitScale, 0, 0); //重置矩阵
             SelectedImage.IsGrayMode= false; //重置灰度
             SelectedImage.DisplaySource = SelectedImage.OriginalSource;
-            if (SelectedImage.OriginalSource is BitmapSource origin)
-            {
-                var bmp = await PrepareSamplerAsync(origin);
-                if (bmp is not null && SelectedImage is ImageItem img) img.SamplingBitmap = bmp;
-            }
+            SelectedImage.GraySource = null; // 释放灰度副本
             OnPropertyChanged(nameof(ZoomText));
         }
 
@@ -303,12 +300,6 @@ namespace ImageViewer.ViewModels
         };
 
         [ObservableProperty]
-        private bool isSamplingBusy;
-
-        [ObservableProperty]
-        private bool isSamplingReady;
-
-        [ObservableProperty]
         private bool isMouseInImageView;
 
         [ObservableProperty]
@@ -318,56 +309,34 @@ namespace ImageViewer.ViewModels
         private double brushSize = 3.0;
 
 
-        // 异步将图片转为bitmap模式
-        private async Task<BitmapSource?> PrepareSamplerAsync(BitmapSource source)
-        {
-            IsSamplingReady = false;
-            PixelColor = default;
-            IsSamplingBusy = true;
-            try
-            {
-                var bmp = await Task.Run(() =>
-                {
-                    int w = source.PixelWidth;
-                    int h = source.PixelHeight;
-                    int stride = w * 4;
-                    byte[] pixels = new byte[stride * h];
-
-                    var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-                    converted.CopyPixels(pixels, stride, 0);
-                    var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
-                    bmp.Freeze();
-                    return bmp;
-                });
-                IsSamplingReady = true;
-                return bmp;
-            }
-            catch(Exception ex)
-            {
-                FileName = "采样失败: " + ex.Message;
-                return null;
-            }
-            finally
-            {
-                IsSamplingBusy = false;
-            }
-        }
-
-        //尝试读取已转化的图片中的像素信息
+        //尝试读取图片中的像素信息（直接从 DisplaySource 惰性读取，不缓存全尺寸副本）
         private readonly byte[] _pixelBytes = new byte[4];
         public bool TryGetPixelInfo(int x, int y, out Color color)
         {
             color = default;
-            if (SelectedImage is null || SelectedImage is not ImageItem) return false;
-            BitmapSource? bitmap = SelectedImage.SamplingBitmap;
-            if (bitmap is null) return false;
+            if (SelectedImage is not ImageItem img) return false;
+            if (img.DisplaySource is not BitmapSource bitmap) return false;
             if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight) return false;
 
-            
-            bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), _pixelBytes, 4, 0);
+            // 惰性缓存一个 Bgra32 格式转换器（不复制数据，读像素时才转换）
+            var sampler = GetSampler(img, bitmap);
+
+            sampler.CopyPixels(new Int32Rect(x, y, 1, 1), _pixelBytes, 4, 0);
             color = Color.FromArgb(_pixelBytes[3], _pixelBytes[2], _pixelBytes[1], _pixelBytes[0]);
 
             return true;
+        }
+
+        // 每张图一个轻量的 Bgra32 转换器（引用原图数据，不额外分配全尺寸副本）
+        private readonly ConditionalWeakTable<ImageItem, FormatConvertedBitmap> _samplers = new();
+
+        private FormatConvertedBitmap GetSampler(ImageItem img, BitmapSource source)
+        {
+            if (_samplers.TryGetValue(img, out var existing)) return existing;
+            var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            converted.Freeze();
+            _samplers.Add(img, converted);
+            return converted;
         }
 
         [ObservableProperty]
@@ -381,6 +350,7 @@ namespace ImageViewer.ViewModels
             if (TryGetPixelInfo(x, y, out Color color))
             {
                 PixelColor = color;
+                IsMouseInImageView = true; // 取到颜色即表示鼠标在图片内，驱动色块显示
             }
         }
 
@@ -405,19 +375,16 @@ namespace ImageViewer.ViewModels
 
             if (!img.IsGrayMode)
             {
+                // 灰度图按需创建
                 img.GraySource ??= await Task.Run(() => ToGray(origin));
                 img.DisplaySource = img.GraySource;
                 img.IsGrayMode = true;
-                var bmp = await PrepareSamplerAsync(img.GraySource);
-                if (bmp is not null) img.SamplingBitmap = bmp;
-
             }
             else
             {
                 img.DisplaySource = img.OriginalSource;
                 img.IsGrayMode = false;
-                var bmp = await PrepareSamplerAsync(img.OriginalSource!);
-                if (bmp is not null) img.SamplingBitmap = bmp;
+                img.GraySource = null; // 切回彩色后释放灰度副本
             }
 
         }
@@ -442,12 +409,7 @@ namespace ImageViewer.ViewModels
             FileName = value?.FileName ?? "未选择图片";
 
             PixelColor = default;
-            IsSamplingReady = false;
 
-            if (value?.DisplaySource is BitmapSource src)
-            {
-                _ = LoadSamplerAsync(value, src);
-            }
             ImageChangedBorderChange();
             OnPropertyChanged(nameof(ZoomText));
         }
@@ -467,19 +429,6 @@ namespace ImageViewer.ViewModels
             geo.Figures.Add(headFig);
 
             return new System.Windows.Shapes.Path { Data = geo, Stroke = stroke, StrokeThickness = thickness, Fill = stroke };
-        }
-
-        private async Task LoadSamplerAsync(ImageItem img, BitmapSource source)
-        {
-            var bmp = await PrepareSamplerAsync(source);
-            if (bmp is null) return;
-
-            // 防竞态：采样期间用户又切了图，就丢弃，不写错对象
-            if (ReferenceEquals(SelectedImage, img))
-            {
-                img.SamplingBitmap = bmp;
-            }
-
         }
 
         [ObservableProperty]
