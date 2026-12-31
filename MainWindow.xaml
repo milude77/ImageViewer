@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ImageViewer"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
-        Title="ImageViewer" Height="600" Width="1100">
+        Title="ImageViewer" Height="650" Width="970">
     
     <Grid>
         <Grid.RowDefinitions>
@@ -17,7 +17,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition />
-            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition x:Name="PaletteColumn" Width="0"/>
         </Grid.ColumnDefinitions>
 
         <Menu Grid.Row="0" Grid.Column="0">
@@ -77,6 +77,16 @@
                     <TextBlock Text="重置" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
+            <!-- 开/关调色盘的按钮 -->
+            <Button x:Name="TogglePaletteButton" Margin="4,0"
+                    Style="{StaticResource MatrixToolButtonStyle}"
+                    Click="TogglePaletteButton_Click"
+                    ToolTip="开/关调色盘">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="Palette" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="调色盘" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
         </StackPanel>
         <Border  x:Name="ImageBorder" Grid.Column="1" Grid.Row="1" Margin="0,12" Background="{StaticResource CheckerBrush}" 
                  Width="{Binding CurrendBorderWidth}" Height="{Binding CurrendBorderHeight}"
@@ -92,10 +102,10 @@
                 </Image>
                 <!-- 马赛克层 -->
                 <Image x:Name="MosaicLayer"
-                       Source="{Binding SelectedImage.MosaicBitmap}"
-                       Stretch="None"
-                       RenderTransformOrigin="0,0"
-                       IsHitTestVisible="False"/>
+                        Source="{Binding SelectedImage.MosaicBitmap}"
+                        Stretch="None"
+                        RenderTransformOrigin="0,0"
+                        IsHitTestVisible="False"/>
                 <!-- 编辑图层 -->
                 <InkCanvas
                         x:Name="DrawCanvas"
@@ -265,6 +275,7 @@
         </Grid>
         <local:ColorPickerControl x:Name="ColorPaletee" Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
                              HorizontalAlignment="Right" Margin="16"
+                             Visibility="Collapsed"
                              SelectedColor="{Binding DataContext.BrushColor,
                              RelativeSource={RelativeSource AncestorType=Window}, 
                              Mode=TwoWay}"

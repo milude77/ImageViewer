@@ -46,10 +46,8 @@ namespace ImageViewer
                 }
             };
 
-            SizeChanged += (_, e) =>
-            {
-                _viewModel.BorderSizeChange(e.NewSize.Width - ImageTool.ActualWidth - ColorPaletee.ActualWidth - 50, e.NewSize.Height - InfoLab.ActualHeight - MartixOptions.ActualHeight - 50);
-            };
+            SizeChanged += (_, _) => UpdateBorderSize();
+
 
             _viewModel.CompositeProvider = RenderComposite;
 
@@ -66,6 +64,13 @@ namespace ImageViewer
                 }
             };
 
+        }
+
+        private void UpdateBorderSize()
+        {
+            double width = Width - ImageTool.ActualWidth - 50 - ColorPaletee.ActualWidth;
+            double height = Height - InfoLab.ActualHeight - MartixOptions.ActualHeight - 50;
+            _viewModel.BorderSizeChange(width, height);
         }
 
         // 切图时重建 ShapeCanvas 形状
@@ -221,6 +226,51 @@ namespace ImageViewer
         //双击缩略图进入编辑模式
         private const double ThumbWidth = 160;
         private const double EditToolDrawWidth = 160;
+        // 调色盘抽屉展开宽度
+        private const double PaletteWidth = 232;
+        private bool _isPaletteOpen = false;
+
+        // 开/关调色盘（改变窗口宽度，让调色盘从窗口外滑入/滑出）
+        private void TogglePaletteButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isPaletteOpen)
+            {
+                // 收起：动画列宽/窗口，结束后 Collapsed 并重算图片区尺寸
+                AnimateColumn(PaletteColumn, PaletteWidth, 0);
+                AnimateWindowWidth(Width, Math.Max(Width - PaletteWidth, MinWidth), () =>
+                {
+                    ColorPaletee.Visibility = Visibility.Collapsed;
+                    UpdateBorderSize();
+                });
+            }
+            else
+            {
+                // 展开：先 Visible，动画窗口/列宽，结束后重算图片区尺寸
+                ColorPaletee.Visibility = Visibility.Visible;
+                AnimateWindowWidth(Width, Width + PaletteWidth, () =>
+                {
+                    UpdateBorderSize();
+                });
+                AnimateColumn(PaletteColumn, 0, PaletteWidth);
+            }
+            _isPaletteOpen = !_isPaletteOpen;
+        }
+
+        // 动画改变窗口宽度（可带完成后回调）
+        private void AnimateWindowWidth(double from, double to, Action? completed = null)
+        {
+            var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(250))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+            };
+            anim.Completed += (_, _) =>
+            {
+                Width = to;
+                completed?.Invoke();
+            };
+            BeginAnimation(Window.WidthProperty, anim);
+        }
+
         private void ThumbList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             var item = ItemsControl.ContainerFromElement(ThumbList, e.OriginalSource as DependencyObject) as ListBoxItem;
