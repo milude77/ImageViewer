@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Assets/app.ico" width="128" height="128" alt="ImageViewer · 应用图标" />
+  <img src="Assets/app.png" width="128" height="128" alt="ImageViewer · 应用图标" />
 </p>
 
 <h1 align="center">ImageViewer</h1>
