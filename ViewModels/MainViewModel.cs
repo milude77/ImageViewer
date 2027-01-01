@@ -25,7 +25,7 @@ namespace ImageViewer.ViewModels
     {
         private readonly IFilePicker _filePicker;
 
-        private readonly string fileTypeFilter = "Image Files (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|All Files (*.*)|*.*";
+        private readonly string fileTypeFilter = "图片文件 (*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.webp|所有文件 (*.*)|*.*";
         public MainViewModel(IFilePicker filePicker)
         {
             _filePicker = filePicker;
@@ -79,6 +79,47 @@ namespace ImageViewer.ViewModels
             catch(Exception ex)
             {
                 FileName = "加载图片失败: " + ex.Message;
+            }
+        }
+
+        // 支持打开的图片扩展名（文件关联、打开对话框、拖拽共用）
+        public static readonly string[] SupportedExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp" };
+
+        public static bool IsSupportedImage(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            return SupportedExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
+        }
+
+        // 从外部（命令行参数/拖拽到 exe）打开一组文件路径
+        public async Task OpenFilesAsync(IEnumerable<string> filePaths)
+        {
+            foreach (var file in filePaths)
+            {
+                if (string.IsNullOrWhiteSpace(file)) continue;
+                if (!File.Exists(file)) continue;
+
+                if (!IsSupportedImage(file)) continue;
+
+                // 阻止重复打开同一文件
+                if (Images.Any(i => string.Equals(
+                        Path.GetFullPath(i.FilePath),
+                        Path.GetFullPath(file),
+                        StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                var item = await LoadImageAsync(file);
+                if (item is not null)
+                {
+                    Images.Add(item);
+                }
+            }
+
+            if (SelectedImage is null && Images.Count > 0)
+            {
+                SelectedImage = Images[^1];
             }
         }
 

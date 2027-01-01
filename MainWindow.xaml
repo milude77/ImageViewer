@@ -6,6 +6,9 @@
         xmlns:local="clr-namespace:ImageViewer"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
+        AllowDrop="True"
+        PreviewDragOver="Window_PreviewDragOver"
+        PreviewDrop="Window_PreviewDrop"
         Title="ImageViewer" Height="650" Width="970">
     
     <Grid>
@@ -25,6 +28,8 @@
                 <MenuItem Header="打开" Command="{Binding OpenAsyncImageCommand}"/>
                 <MenuItem Header="保存" Command="{Binding SaveImageCommand}"/>
                 <MenuItem Header="另存为" Command="{Binding SaveAsCommand}"/>
+                <Separator/>
+                <MenuItem Header="注册文件关联" Click="RegisterAssociation_Click"/>
                 <MenuItem Header="退出" Click="ExitMenuItem_Click"/>
             </MenuItem>
         </Menu>

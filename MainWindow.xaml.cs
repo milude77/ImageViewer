@@ -66,6 +66,34 @@ namespace ImageViewer
 
         }
 
+        // 启动时传入命令行参数里的文件路径
+        public void OpenFiles(string[] filePaths)
+        {
+            _ = _viewModel.OpenFilesAsync(filePaths);
+        }
+
+        // 拖拽判定：只有拖入的是受支持的图片文件才显示可放置
+        private static bool HasSupportedDrop(IDataObject data)
+        {
+            return data.GetDataPresent(DataFormats.FileDrop)
+                && data.GetData(DataFormats.FileDrop) is string[] files
+                && files.Any(MainViewModel.IsSupportedImage);
+        }
+
+        private void Window_PreviewDragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = HasSupportedDrop(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void Window_PreviewDrop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+            if (!files.Any(MainViewModel.IsSupportedImage)) return;
+            e.Handled = true;
+            _ = _viewModel.OpenFilesAsync(files);
+        }
+
         private void UpdateBorderSize()
         {
             double width = Width - ImageTool.ActualWidth - 50 - ColorPaletee.ActualWidth;
@@ -288,6 +316,48 @@ namespace ImageViewer
         private void ExitMenuItem_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.Shutdown();
+        }
+
+        // 注册文件关联：让 .jpg/.jpeg/.png/.bmp 能在「打开方式」列表里选到本程序
+        private void RegisterAssociation_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string exePath = Environment.ProcessPath ?? string.Empty;
+                if (string.IsNullOrEmpty(exePath)) return;
+
+                string[] extensions = { ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp" };
+                string progId = "ImageViewer.Image";
+
+                using var root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes");
+                // 注册 ProgID
+                using (var progKey = root.CreateSubKey(progId))
+                {
+                    progKey.SetValue(null, "ImageViewer 图片");
+                    using var cmdKey = progKey.CreateSubKey(@"shell\open\command");
+                    cmdKey.SetValue(null, $"\"{exePath}\" \"%1\"");
+                }
+
+                // 每个扩展名指向该 ProgID
+                foreach (var ext in extensions)
+                {
+                    using var extKey = root.CreateSubKey(ext);
+                    extKey.SetValue(null, progId);
+                }
+
+                // 通知系统图标/关联已变更
+                NativeMethods.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+
+                MessageBox.Show(
+                    "文件关联注册成功！\n\n现在可以在图片文件上右键 →「打开方式」→「选择其他应用」里找到 ImageViewer，\n勾选「始终使用此应用打开 .xxx 文件」即可设为默认。",
+                    "ImageViewer",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("注册文件关联失败：" + ex.Message, "ImageViewer", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void ExitEditMode(object sender, RoutedEventArgs e)
@@ -820,5 +890,12 @@ namespace ImageViewer
             rtb.Freeze();
             return rtb;
         }
+    }
+
+    // 系统原生方法：文件关联变更后刷新图标/关联
+    internal static class NativeMethods
+    {
+        [System.Runtime.InteropServices.DllImport("shell32.dll")]
+        public static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
     }
 }
